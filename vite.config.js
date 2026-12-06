@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => {
   server: {
     proxy: {
       '/chat-api': {
-        target: env.CHAT_PROXY_TARGET || env.VITE_CHAT_API_URL || 'https://ws-chat-zakacoding.fly.dev',
+        target: env.CHAT_PROXY_TARGET || env.VITE_CHAT_API_URL || 'https://chat.zakacoding.dev',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/chat-api/, ''),
       },

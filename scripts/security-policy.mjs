@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 
 export function secureHtml(html, env = {}) {
-  const apiOrigin = new URL(env.VITE_CHAT_API_URL || 'https://ws-chat-zakacoding.fly.dev').origin;
-  const socket = new URL(`https://${env.VITE_REVERB_HOST || 'ws-chat-zakacoding.fly.dev'}`);
+  const apiOrigin = new URL(env.VITE_CHAT_API_URL || 'https://chat.zakacoding.dev').origin;
+  const socket = new URL(`https://${env.VITE_REVERB_HOST || 'chat.zakacoding.dev'}`);
   socket.protocol = 'wss:';
   socket.port = env.VITE_REVERB_PORT || '443';
   if (!apiOrigin.startsWith('https://')) throw new Error('Production chat API must use HTTPS.');
