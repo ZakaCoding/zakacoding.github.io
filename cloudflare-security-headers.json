@@ -12,7 +12,7 @@
         "headers": {
           "content-security-policy": {
             "operation": "set",
-            "value": "default-src 'self'; script-src 'self' 'sha256-VDhFJi9ZJTtDEgITc5JSCw/ypudDUXseYQr4nemwLxg='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://ws-chat-zakacoding.fly.dev wss://ws-chat-zakacoding.fly.dev; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+            "value": "default-src 'self'; script-src 'self' 'sha256-VDhFJi9ZJTtDEgITc5JSCw/ypudDUXseYQr4nemwLxg='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://chat.zakacoding.dev wss://chat.zakacoding.dev; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
           },
           "x-frame-options": {
             "operation": "set",
