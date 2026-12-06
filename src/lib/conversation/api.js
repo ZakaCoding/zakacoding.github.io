@@ -1,6 +1,6 @@
 import { normalizeMessage } from './types';
 
-const API_URL = import.meta.env.DEV ? '/chat-api' : (import.meta.env.VITE_CHAT_API_URL || 'https://ws-chat-zakacoding.fly.dev').replace(/\/$/, '');
+const API_URL = import.meta.env.DEV ? '/chat-api' : (import.meta.env.VITE_CHAT_API_URL || 'https://chat.zakacoding.dev').replace(/\/$/, '');
 
 export class ConversationApiError extends Error {
   constructor(message, status) {

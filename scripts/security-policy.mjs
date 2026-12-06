@@ -1,8 +1,11 @@
 import { createHash } from 'node:crypto';
 
+const CF_INSIGHTS_SCRIPT = 'https://static.cloudflareinsights.com';
+const CF_INSIGHTS_REPORT = 'https://cloudflareinsights.com';
+
 export function secureHtml(html, env = {}) {
-  const apiOrigin = new URL(env.VITE_CHAT_API_URL || 'https://ws-chat-zakacoding.fly.dev').origin;
-  const socket = new URL(`https://${env.VITE_REVERB_HOST || 'ws-chat-zakacoding.fly.dev'}`);
+  const apiOrigin = new URL(env.VITE_CHAT_API_URL || 'https://chat.zakacoding.dev').origin;
+  const socket = new URL(`https://${env.VITE_REVERB_HOST || 'chat.zakacoding.dev'}`);
   socket.protocol = 'wss:';
   socket.port = env.VITE_REVERB_PORT || '443';
   if (!apiOrigin.startsWith('https://')) throw new Error('Production chat API must use HTTPS.');
@@ -13,7 +16,8 @@ export function secureHtml(html, env = {}) {
     .map((match) => `'sha256-${createHash('sha256').update(match[1]).digest('base64')}'`);
   const policy = [
     "default-src 'self'",
-    `script-src 'self' ${hashes.join(' ')}`.trim(),
+    // Cloudflare Web Analytics injects its beacon at the edge (owner, 7 Dec 2026).
+    `script-src 'self' ${hashes.join(' ')} ${CF_INSIGHTS_SCRIPT}`.replace(/\s+/g, ' '),
     "script-src-attr 'none'",
     // Framer Motion and the desk assign inline style properties, not scripts.
     "style-src 'self' 'unsafe-inline'",
@@ -21,7 +25,7 @@ export function secureHtml(html, env = {}) {
     // Bootstrap icons embed their font; this does not permit executable data URLs.
     "font-src 'self' data:",
     "media-src 'self'",
-    `connect-src 'self' ${apiOrigin} ${socket.origin}`,
+    `connect-src 'self' ${apiOrigin} ${socket.origin} ${CF_INSIGHTS_REPORT}`,
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",
