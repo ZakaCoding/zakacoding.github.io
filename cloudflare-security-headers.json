@@ -12,7 +12,7 @@
         "headers": {
           "content-security-policy": {
             "operation": "set",
-            "value": "default-src 'self'; script-src 'self' 'sha256-VDhFJi9ZJTtDEgITc5JSCw/ypudDUXseYQr4nemwLxg=' https://static.cloudflareinsights.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://chat.zakacoding.dev wss://chat.zakacoding.dev https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+            "value": "default-src 'self'; script-src 'self' 'sha256-9xF+tLYO7E6vJYgmzw7m3NQMNIDv8f2wQAYS/e6am5I=' https://static.cloudflareinsights.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://chat.zakacoding.dev wss://chat.zakacoding.dev https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
           },
           "x-frame-options": {
             "operation": "set",
