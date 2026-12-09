@@ -33,6 +33,40 @@ await writeFile('dist/work/index.html', `<!doctype html><html lang="en"><head><m
 const urls = ['/', '/work/', ...projects.map((project) => `/work/${project.slug}/`)];
 await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((path) => `<url><loc>${origin}${path}</loc></url>`).join('')}</urlset>`);
 await writeFile('dist/robots.txt', `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
+// The homepage is a client-rendered app, so crawlers that do not run
+// JavaScript (most AI crawlers) saw an empty <div id="root">. Put a static,
+// readable summary inside it; React replaces it when the app mounts.
+const description = 'Zaka Noor (ZakaCoding) is a full-stack engineer building Design Studio, a browser workspace for design with AI agents, plus local AI tools and dependable logistics systems.';
+const workList = projects.map((project) => `<li><a href="/work/${project.slug}/">${escape(project.name)}</a> — ${escape(project.summary)}</li>`).join('');
+const homeSummary = `<main id="prerender" style="max-width:44rem;margin:0 auto;padding:3rem 1.25rem;font-family:system-ui,sans-serif;line-height:1.6;color:#1d1d1f"><h1>Zaka Noor · Full-stack engineer</h1><p>${escape(description)}</p><p>I work from Indonesia (GMT+7) across product, design and engineering, from AI-assisted design tools to the backend systems that run day-to-day logistics operations.</p><h2>Selected work</h2><ul>${workList}</ul><h2>Design Studio</h2><p>Design Studio by ZakaCoding is a browser design workspace where AI agents such as Craft help plan ideas, review proposed changes and create editable designs with your approval.</p><p><a href="https://design.zakacoding.dev/start">Explore Design Studio</a></p><h2>Contact</h2><p><a href="/#/about">About Zaka and start a conversation</a> · <a href="/#/archive">Project archive</a> · <a href="mailto:hello@zakacoding.dev">hello@zakacoding.dev</a></p></main>`;
+const built = await readFile('dist/index.html', 'utf8');
+if (!built.includes('<div id="root"></div>')) throw new Error('dist/index.html: empty root container not found');
+await writeFile('dist/index.html', built.replace('<div id="root"></div>', `<div id="root">${homeSummary}</div>`));
+
+const llms = [
+  '# ZakaCoding — Zaka Noor',
+  '',
+  `> ${description}`,
+  '',
+  'Portfolio of Zaka Noor (ZakaCoding), full-stack engineer based in Indonesia (GMT+7).',
+  '',
+  '## Selected work',
+  '',
+  ...projects.map((project) => `- [${project.name}](${origin}/work/${project.slug}/): ${project.summary}`),
+  '',
+  '## Products',
+  '',
+  '- [Design Studio](https://design.zakacoding.dev/start): browser design workspace with AI agents (Craft). Its own guide for AI tools: https://design.zakacoding.dev/llms.txt',
+  '',
+  '## Contact',
+  '',
+  `- [About and conversation](${origin}/#/about)`,
+  '- Email: hello@zakacoding.dev',
+  '- GitHub: https://github.com/ZakaCoding',
+  '',
+].join('\n');
+await writeFile('dist/llms.txt', llms);
+
 const template = await readFile('dist/index.html', 'utf8');
 await writeFile('dist/404.html', template.replace('<title>', '<meta name="robots" content="noindex"><title>'));
-console.log(`Generated ${projects.length} project stories, work index, sitemap, and 404 page.`);
+console.log(`Generated ${projects.length} project stories, work index, sitemap, llms.txt, homepage summary, and 404 page.`);
