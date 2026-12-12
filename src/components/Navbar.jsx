@@ -76,7 +76,7 @@ export function Navbar() {
 
   return (
     <header
-      className='fixed z-50 top-4 left-0 w-full flex justify-center navbar-header px-3'
+      className='fixed z-50 top-4 left-0 w-full flex justify-center navbar-header px-4'
       style={
         mounted
           ? { transition: 'transform 0.4s cubic-bezier(0.4,0,0.2,1)', transform: visible ? 'translateY(0)' : 'translateY(-140%)' }
@@ -98,7 +98,7 @@ export function Navbar() {
             rel={link.external ? 'noreferrer' : undefined}
             ref={el => itemRefs.current[i] = el}
             className={({ isActive }) =>
-              `relative z-10 flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-medium transition-colors duration-300 ${
+              `relative z-10 flex items-center gap-1.5 px-6 py-1.5 rounded-full text-sm font-medium transition-colors duration-300 ${
                 isActive && !link.hash && !link.external ? 'text-gray-900' : 'text-gray-500 hover:text-gray-900'
               }`
             }

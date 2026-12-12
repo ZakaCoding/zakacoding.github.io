@@ -1,14 +1,12 @@
-import { Row } from "react-bootstrap"
-import { Col } from "react-bootstrap"
 // bootstrap icon
 import { CCircle } from 'react-bootstrap-icons'
 
 export function Footer () {
     return(
         <>
-            <footer className="w-full px-4">
-                <Row>
-                    <Col className="mb-3" xs='12' md='6' lg='6'>
+            <footer className="site-footer">
+                <div className="site-footer-inner">
+                    <div>
                         <div className="w-fit">
                             <a href="https://zakacoding.dev" className='inline-flex items-center logo group'>
                                 <svg className='w-7 mr-2 transform group-hover:-rotate-6 transition-transform' viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
@@ -24,8 +22,8 @@ export function Footer () {
                                 </svg>
                             </a>
                         </div>
-                    </Col>
-                    <Col className="mb-3 flex items-center md:justify-end lg:justify-end sm:justify-start" xs='12' md='6' lg='6'>
+                    </div>
+                    <div className="site-footer-meta">
                         <div className="block">
                             <div className="flex items-center content-center sm:justify-end justify-left">
                                 <CCircle className="dark:text-white text-3xl mr-2" />
@@ -37,8 +35,8 @@ export function Footer () {
                             <a href="https://studio.zakacoding.dev" target="_blank" rel="noopener noreferrer" className="portfolio-studio-link" aria-label="Visit ZakaCoding Studio, opens in a new tab">A little studio called ZakaCoding</a>
                             <a href="https://design.zakacoding.dev/start" target="_blank" rel="noopener noreferrer" className="portfolio-studio-link" aria-label="Explore Design Studio by ZakaCoding, opens in a new tab">Design Studio by ZakaCoding: design with your AI agent</a>
                         </div>
-                    </Col>
-                </Row>
+                    </div>
+                </div>
             </footer>
         </>
     )

@@ -3,9 +3,10 @@ import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, Github, Instagram, Linkedin } from 'react-bootstrap-icons';
 
-import memojiImage from '../assets/image/zaka-memoji.jpeg';
 import localAiRobot from '../assets/image/local-ai-robot.webp';
 import { AboutGreeting } from '../components/AboutGreeting';
+import { AboutDayZine } from '../components/AboutDayZine';
+import { AboutDeskMemoji } from '../components/AboutDeskMemoji';
 import { MemojiWink } from '../components/MemojiWink';
 import { ZakaCodingLogo } from '../components/ZakaCodingLogo';
 import { ConversationExperience } from '../components/conversation/ConversationExperience';
@@ -13,73 +14,6 @@ import { ConversationExperience } from '../components/conversation/ConversationE
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
 // Frame 24 is the wink with the head tilted, before the clip returns to neutral.
-
-const buildSteps = [
-  {
-    number: '01',
-    label: 'Notice',
-    title: 'Start with the messy part.',
-    body: 'See how the work actually moves before deciding what the software should do.',
-  },
-  {
-    number: '02',
-    label: 'Shape',
-    title: 'Find the real constraint.',
-    body: 'Turn a tangled operation into a model the team can understand and improve together.',
-  },
-  {
-    number: '03',
-    label: 'Ship',
-    title: 'Make it calm to use.',
-    body: 'Build the backend, interface, and delivery path so the result keeps working after launch.',
-  },
-];
-
-const fieldNotes = [
-  {
-    number: '01',
-    className: 'about-field-note-owa',
-    label: 'Local AI / Developer tooling',
-    title: 'OwA',
-    body: 'A local coding agent that reads the repository before it answers.',
-    visual: (
-      <div className="about-field-note-terminal" aria-hidden="true">
-        <span>$ owa</span>
-        <span>✓ context ready</span>
-        <strong>private · grounded</strong>
-      </div>
-    ),
-  },
-  {
-    number: '02',
-    className: 'about-field-note-logistics',
-    label: 'Operations / System modernization',
-    title: 'DiGILOG',
-    body: 'One operational context connecting orders, warehouses, transport, and teams.',
-    visual: (
-      <div className="about-field-note-network" aria-hidden="true">
-        <i /><i /><i /><i /><i />
-        <strong>operations<br />core</strong>
-      </div>
-    ),
-  },
-  {
-    number: '03',
-    className: 'about-field-note-cmap',
-    label: 'Knowledge tools / Visual thinking',
-    title: 'Open CMAP',
-    body: 'A visual workspace for making complex ideas easier to see, edit, and share.',
-    visual: (
-      <div className="about-field-note-map" aria-hidden="true">
-        <span>idea</span>
-        <i />
-        <span>link</span>
-        <i />
-        <span>understand</span>
-      </div>
-    ),
-  },
-];
 
 const About = () => {
   const location = useLocation();
@@ -306,6 +240,7 @@ const About = () => {
         targetX = clamp(sticky.scrollLeft, 0, travel);
         progress.style.transform = `scaleX(${travel ? targetX / travel : 0})`;
         directionRef.current?.classList.toggle('is-complete', targetX >= travel - 2);
+        directionRef.current?.classList.toggle('is-start', targetX < window.innerWidth * 0.25);
         paintLogo(targetX);
         return;
       }
@@ -314,6 +249,7 @@ const About = () => {
       exhibition.style.height = `${travel + window.innerHeight}px`;
       targetX = clamp(window.scrollY - exhibition.offsetTop, 0, travel);
       directionRef.current?.classList.toggle('is-complete', targetX >= travel - 2);
+      directionRef.current?.classList.toggle('is-start', targetX < window.innerWidth * 0.25);
 
       if (!frame) frame = window.requestAnimationFrame(paint);
     };
@@ -361,11 +297,6 @@ const About = () => {
     };
   }, []);
 
-  const fadeUp = {
-    hidden: { opacity: 0, y: 48 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: 'easeOut' } },
-  };
-
   return (
     <main className="about-page">
       <section
@@ -386,15 +317,22 @@ const About = () => {
                 >
                   ZakaCoding
                 </motion.h1>
-                <motion.p
+                <motion.div
+                  className="about-original-lede"
                   initial={{ opacity: 0, x: 60 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.8, ease: 'easeOut' }}
                 >
-                  Hello World! I&apos;m <strong>Zaka</strong>, a full-stack engineer who works
-                  across backend architecture, product interfaces, and the systems that keep
-                  real operations moving.
-                </motion.p>
+                  <p>
+                    Hello World! I&apos;m <strong>Zaka</strong>, a full-stack engineer who works
+                    across backend architecture, product interfaces, and the systems that keep
+                    real operations moving.
+                  </p>
+                  <div className="about-scroll-cue" aria-hidden="true">
+                    <span>Scroll to know me</span>
+                    <ArrowRight />
+                  </div>
+                </motion.div>
               </div>
 
               <div className="about-original-identity">
@@ -403,20 +341,9 @@ const About = () => {
                   className="about-original-logo about-original-logo-anchor"
                   aria-hidden="true"
                 />
-                <motion.img
-                  variants={fadeUp}
-                  initial="hidden"
-                  animate="visible"
-                  src={memojiImage}
-                  className="about-original-memoji memoji-float"
-                  alt="Zaka smiling behind a sticker-covered MacBook"
-                />
+                <AboutDeskMemoji />
               </div>
 
-              <div className="about-scroll-cue" aria-hidden="true">
-                <span>Scroll to know me</span>
-                <ArrowRight />
-              </div>
             </section>
 
             <section className="about-editorial-opening" aria-labelledby="about-hello-title">
@@ -442,76 +369,15 @@ const About = () => {
               </motion.div>
             </section>
 
-            <section className="about-method" aria-labelledby="method-title">
-              <div className="about-method-copy">
-                <span className="about-index">03 / THE THREAD</span>
-                <h2 id="method-title">I make complicated systems feel calm.</h2>
-                <p>
-                  The work changes—from logistics to local AI—but the way I approach it stays
-                  familiar: get close to the problem, give it shape, then make it useful.
-                </p>
-              </div>
-
-              <div className="about-method-flow" aria-label="Zaka's working process">
-                <span className="about-method-flow-line" aria-hidden="true" />
-                {buildSteps.map((step) => (
-                  <motion.article
-                    key={step.number}
-                    className="about-method-step"
-                    initial={{ opacity: 0, y: 24 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.65 }}
-                    transition={{ duration: 0.55, ease: 'easeOut' }}
-                  >
-                    <span className="about-method-step-number">{step.number}</span>
-                    <span className="about-method-step-label">{step.label}</span>
-                    <h3>{step.title}</h3>
-                    <p>{step.body}</p>
-                  </motion.article>
-                ))}
-              </div>
-            </section>
-
-            <section className="about-field-notes" aria-labelledby="field-notes-title">
-              <header className="about-field-notes-heading">
-                <span className="about-index">04 / FIELD NOTES</span>
-                <h2 id="field-notes-title">The work changes. The question stays the same.</h2>
-                <p>Where is the friction, and what would make the next step obvious?</p>
-              </header>
-
-              <div className="about-field-notes-list">
-                {fieldNotes.map((note) => (
-                  <motion.article
-                    key={note.number}
-                    className={`about-field-note ${note.className}`}
-                    initial={{ opacity: 0, y: 28 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.45 }}
-                    transition={{ duration: 0.6, ease: 'easeOut' }}
-                  >
-                    {note.visual}
-                    <div className="about-field-note-copy">
-                      <span className="about-field-note-number">{note.number}</span>
-                      <span className="about-field-note-label">{note.label}</span>
-                      <h3>{note.title}</h3>
-                      <p>{note.body}</p>
-                    </div>
-                  </motion.article>
-                ))}
-              </div>
-
-              <a className="about-field-notes-link" href="/#/archive">
-                See the full archive <ArrowRight aria-hidden="true" />
-              </a>
-            </section>
+            <AboutDayZine />
 
             <section className="about-lab" aria-labelledby="lab-title">
               <div className="about-lab-copy">
-                <span className="about-index">05 / AFTER HOURS</span>
+                <span className="about-index">04 / AFTER HOURS</span>
                 <h2 id="lab-title">When the day ends, I keep exploring.</h2>
                 <p>
-                  OwA, Open CMAP, and the strange little experiments in between start with
-                  curiosity—and become useful when they solve a real problem.
+                  Design Studio and its AI agent Craft, OwA for local models, Open CMAP for
+                  thinking in maps. They start as curiosity and stay when they solve a real problem.
                 </p>
               </div>
 
@@ -523,7 +389,7 @@ const About = () => {
                   </div>
                   <p><b>›</b> explain this repository</p>
                   <p className="about-lab-terminal-dim">indexing locally · context ready</p>
-                  <strong>Find the shape.<br />Name the constraint.<br />Make it useful.</strong>
+                  <strong>Runs here.<br />Stays here.<br />Answers after reading.</strong>
                 </div>
                 <img src={localAiRobot} alt="" className="about-lab-robot" />
                 <span className="about-lab-note">small models, real questions</span>
@@ -531,7 +397,7 @@ const About = () => {
             </section>
 
             <section className="about-contact-panel about-closing-panel" ref={closingPanelRef}>
-              <span className="about-index">06 / STILL HERE</span>
+              <span className="about-index">05 / STILL HERE</span>
 
               <div className="about-closing-fragment about-closing-terminal" aria-hidden="true">
                 <span>zaka@desk ~</span>

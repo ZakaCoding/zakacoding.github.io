@@ -37,7 +37,7 @@ export function Welcome() {
           <motion.article className="hero-card hero-intro-card" variants={heroItem} transition={{ duration: 0.7, ease: easeOut }}>
             <div className="hero-kicker">
               <span className="hero-wave" role="img" aria-label="Hello">👋</span>
-              <span>Hey, I’m Zaka · Full-stack engineer</span>
+              <span>Hey, I’m Zaka · Engineering lead &amp; builder</span>
             </div>
 
             <h1 id="home-hero-title">
