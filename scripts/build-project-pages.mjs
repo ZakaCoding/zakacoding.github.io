@@ -1,5 +1,6 @@
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { projects } from '../src/lib/projects.js';
+import { LINKS, PROJECTS as HOME_PROJECTS, STATEMENT } from '../src/home/copy.js';
 import { renderOwaStory } from './owa-story.mjs';
 import { renderCraftStory } from './craft-story.mjs';
 
@@ -35,10 +36,13 @@ await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?><urls
 await writeFile('dist/robots.txt', `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
 // The homepage is a client-rendered app, so crawlers that do not run
 // JavaScript (most AI crawlers) saw an empty <div id="root">. Put a static,
-// readable summary inside it; React replaces it when the app mounts.
-const description = 'Zaka Noor (ZakaCoding) is a full-stack engineer building Design Studio, a browser workspace for design with AI agents, plus local AI tools and dependable logistics systems.';
-const workList = projects.map((project) => `<li><a href="/work/${project.slug}/">${escape(project.name)}</a> — ${escape(project.summary)}</li>`).join('');
-const homeSummary = `<main id="prerender" style="max-width:44rem;margin:0 auto;padding:3rem 1.25rem;font-family:system-ui,sans-serif;line-height:1.6;color:#1d1d1f"><h1>Zaka Noor · Full-stack engineer</h1><p>${escape(description)}</p><p>I work from Indonesia (GMT+7) across product, design and engineering, from AI-assisted design tools to the backend systems that run day-to-day logistics operations.</p><h2>Selected work</h2><ul>${workList}</ul><h2>Design Studio</h2><p>Design Studio by ZakaCoding is a browser design workspace where AI agents such as Craft help plan ideas, review proposed changes and create editable designs with your approval.</p><p><a href="https://design.zakacoding.dev/start">Explore Design Studio</a></p><h2>Contact</h2><p><a href="/#/about">About Zaka and start a conversation</a> · <a href="/#/archive">Project archive</a> · <a href="mailto:hello@zakacoding.dev">hello@zakacoding.dev</a></p></main>`;
+// readable summary inside it; React replaces it when the app mounts. The words
+// come from the page's own copy (src/home/copy.js): third person, like the page.
+const description = `${STATEMENT.lead} ${STATEMENT.day} ${STATEMENT.night}`;
+const absolute = (href) => (href.startsWith('/') ? `${origin}${href}` : href);
+const homeProjects = HOME_PROJECTS.map((project) => `<li>${project.href ? `<a href="${escape(project.href)}">${escape(project.name)}</a>` : escape(project.name)}: ${escape(project.line)}</li>`).join('');
+const workList = projects.map((project) => `<li><a href="/work/${project.slug}/">${escape(project.name)}</a>: ${escape(project.summary)}</li>`).join('');
+const homeSummary = `<main id="prerender" style="max-width:44rem;margin:0 auto;padding:3rem 1.25rem;font-family:var(--font,system-ui,sans-serif);line-height:1.6;color:var(--ink,#111)"><h1>Zaka Noor, software engineer in Jakarta</h1><p>${escape(description)}</p><h2>ZakaCoding projects</h2><ul>${homeProjects}</ul><h2>Project stories</h2><ul>${workList}</ul><p>Older work, from a logistics ERP to freelance projects, is in <a href="${LINKS.portfolio}">the portfolio</a>.</p><h2>Contact</h2><p>Email <a href="${LINKS.email}">hello@zakacoding.dev</a> or message him on <a href="${LINKS.linkedin}">LinkedIn</a>. <a href="${LINKS.cv}">His CV</a> fits on one page.</p></main>`;
 const built = await readFile('dist/index.html', 'utf8');
 if (!built.includes('<div id="root"></div>')) throw new Error('dist/index.html: empty root container not found');
 await writeFile('dist/index.html', built.replace('<div id="root"></div>', `<div id="root">${homeSummary}</div>`));
@@ -48,9 +52,13 @@ const llms = [
   '',
   `> ${description}`,
   '',
-  'Portfolio of Zaka Noor (ZakaCoding), full-stack engineer based in Indonesia (GMT+7).',
+  `Personal site of Zaka Noor (ZakaCoding), a software engineer in Jakarta (GMT+7). The full portfolio is at ${origin}${LINKS.portfolio}.`,
   '',
-  '## Selected work',
+  '## ZakaCoding projects',
+  '',
+  ...HOME_PROJECTS.map((project) => `- ${project.href ? `[${project.name}](${absolute(project.href)})` : project.name}: ${project.line}`),
+  '',
+  '## Project stories',
   '',
   ...projects.map((project) => `- [${project.name}](${origin}/work/${project.slug}/): ${project.summary}`),
   '',
@@ -60,9 +68,11 @@ const llms = [
   '',
   '## Contact',
   '',
-  `- [About and conversation](${origin}/#/about)`,
+  `- [Playground and conversation](${origin}${LINKS.playground})`,
   '- Email: hello@zakacoding.dev',
-  '- GitHub: https://github.com/ZakaCoding',
+  `- LinkedIn: ${LINKS.linkedin}`,
+  `- GitHub: ${LINKS.github}`,
+  `- CV: ${origin}${LINKS.cv}`,
   '',
 ].join('\n');
 await writeFile('dist/llms.txt', llms);
