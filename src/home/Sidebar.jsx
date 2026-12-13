@@ -1,5 +1,6 @@
 /* eslint-disable react/prop-types */
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { LINKS } from './content';
 
 // The grass box (Knowns UI Leaf Shadow, MIT) loads only when the sidebar first opens.
 const LeafShadow = lazy(() => import('../vendor/knowns-ui/leaf-shadow/leaf-shadow').then((module) => ({ default: module.LeafShadow })));
@@ -45,13 +46,20 @@ export function Sidebar({ shift }) {
       <div className="side-panel" id="side-panel" hidden={!open}>
         {open && (
           <>
-            <p className="side-note">Nothing on here. LOL <span role="img" aria-label="laughing">😂</span></p>
+            {/* Set like Deena Dhayalan's holding page: one sans line with a serif word, a grey line under it. */}
+            <div className="side-note">
+              <p>Nothing on here. <span className="side-serif">LOL</span></p>
+              <p className="side-aside">Meanwhile, read my <a href={LINKS.cv} download="Zaka-Noor-CV.pdf">résumé</a> :)</p>
+            </div>
             {/* Sunlight through leaves by day; a darker, calmer canopy on the night shift. */}
             <div className={`side-grass${shift === 'night' ? ' dark' : ''}`}>
               <Suspense fallback={null}>
                 <LeafShadow key={shift} className="kn-fill" variant="grass" wind={shift === 'night' ? 0.55 : 1} />
               </Suspense>
             </div>
+            <p className="side-credit">
+              Found on Threads. Credit to <a href="https://knowns-ui.com/docs/leaf-shadow" target="_blank" rel="noreferrer">Knowns UI</a>.
+            </p>
           </>
         )}
       </div>

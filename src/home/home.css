@@ -167,7 +167,18 @@ h1, h2, h3, p { margin: 0; }
 
   .side-panel { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 84px 14px 14px; }
   .side-panel[hidden] { display: none; }
-  .side-note { margin: auto 0; text-align: center; font: 400 18px/1.4 var(--serif); letter-spacing: -0.01em; color: var(--muted); }
+  .side-note { margin: auto 0; text-align: center; font-size: 14px; line-height: 1.5; color: var(--ink); text-wrap: balance; }
+  .side-note p { margin: 0; }
+  /* The grey frame is darker than the page: by day the muted grey steps down to keep 4.5:1 for small text. */
+  :root:not([data-shift='night']) .side-panel { --muted: #616161; }
+  .side-note .side-aside { margin-top: 10px; color: var(--muted); }
+  .side-serif { font-family: var(--serif); font-size: 1.07em; }
+  .side-credit { margin: 10px 0 0; text-align: center; font-size: 12px; line-height: 1.4; color: var(--muted); }
+  .side-panel a {
+    color: inherit; text-decoration: underline dotted 1px; text-decoration-color: var(--faint); text-underline-offset: 3px;
+    transition: color 0.2s ease, text-decoration-color 0.2s ease;
+  }
+  .side-panel a:hover { color: var(--ink); text-decoration-style: solid; text-decoration-color: currentColor; }
   /* The grass box: the Leaf Shadow canvas fills it; the colour shows while it loads. */
   .side-grass { position: relative; flex: none; height: 220px; border-radius: 14px; overflow: hidden; background: #b9d38f; box-shadow: 0 0 0 1px var(--line); }
   .side-grass.dark { background: #1d2a1d; }
