@@ -41,7 +41,7 @@ npm audit --omit=dev
 
 `npm run release` checks the production configuration, builds the site, and publishes `dist/` to the `gh-pages` branch. The public browser settings used for release are in `.env.production`. Create and push a Git tag separately when marking a version; deployment does not create one.
 
-The [2026-10-09 security review](security_best_practices_report.md) records zero known vulnerabilities in both dependency scans after remediation. `gh-pages` is intentionally pinned to 6.1.1 because the evaluated 6.3.0 release retained a vulnerable glob subtree. Re-audit before publishing.
+The [2026-10-09 security review](security_best_practices_report.md) records zero known vulnerabilities in both dependency scans after remediation. `gh-pages` is pinned to 6.3.0. On 2026-12-13 the earlier pin, 6.1.1, pulled glob 7 through globby 6 ([GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g), fixed only in glob 14.0.6), while 6.3.0 carries no glob and audits clean. Re-audit before changing it.
 
 Every built HTML page includes an enforced CSP. The build also writes a Cloudflare response-header rule to `dist/cloudflare-security-headers.json`; [apply it at Cloudflare](docs/security-headers.md) for framing protection and other header-only controls. Publishing the JSON alone does not enable the rule. Once verification is complete, run `npm run release` to publish.
 
