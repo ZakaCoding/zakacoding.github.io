@@ -4,7 +4,7 @@ import './PaperIndexNav.css';
 
 const destinations = [
   { to: '/', label: 'Home', aside: 'Shoes off, tabs open', mark: 'home' },
-  { to: '/about', label: 'About', aside: 'The person behind the tabs', mark: 'about' },
+  { to: '/playground', label: 'Playground', aside: 'The person behind the tabs', mark: 'about' },
   { to: '/archive', label: 'Work', aside: 'Please mind the ideas', mark: 'work' },
   { to: 'https://path.cv/zakanoor', label: 'Resume', aside: 'Me, in a sensible font', mark: 'resume', external: true },
 ];

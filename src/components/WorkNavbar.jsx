@@ -5,7 +5,7 @@ import './WorkNavbar.css';
 
 const destinations = [
   { to: '/', label: 'Home', aside: 'Back to pretending this is a tidy website.', Icon: ArrowLeft },
-  { to: '/about', label: 'About', aside: 'Yes, a real human made this mess.', Icon: Alt },
+  { to: '/playground', label: 'Playground', aside: 'Yes, a real human made this mess.', Icon: Alt },
   { to: 'https://path.cv/zakanoor', label: 'Resume', aside: 'Same human. Business trousers.', Icon: ArrowUpRight, external: true },
 ];
 

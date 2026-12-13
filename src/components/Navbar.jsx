@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 
 const links = [
   { to: '/', label: 'Home' },
-  { to: '/about', label: 'About', icon: true },
+  { to: '/playground', label: 'Playground', icon: true },
+  { to: '/archive', label: 'Work' },
   { to: 'https://path.cv/zakanoor', label: 'Resume', external: true },
 ];
 
@@ -31,7 +32,7 @@ export function Navbar() {
   useEffect(() => {
     if (!mounted) return;
     const handleScroll = () => {
-      if (location.pathname.startsWith('/about') || location.pathname === '/archive') {
+      if (location.pathname.startsWith('/playground') || location.pathname === '/archive') {
         setVisible(true);
         return;
       }

@@ -33,7 +33,7 @@ export const projects = [
     ],
     outcome: 'Production engineering across five connected product areas. The diagram below describes that scope; customer data and internal application screens remain private.',
     technologies: ['Laravel', 'React', 'Docker', 'PostgreSQL', 'Redis'],
-    links: [['Discuss similar work', '/#/about?chat=1']], visual: 'logistics',
+    links: [['Discuss similar work', '/portfolio/#/playground?chat=1']], visual: 'logistics',
   },
   {
     slug: 'open-cmap', name: 'Open CMAP', category: 'Knowledge tools / Visual thinking', role: 'Independent project · Zaka Noor',

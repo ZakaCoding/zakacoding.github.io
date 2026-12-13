@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { FONT_ORIGIN } from './fonts-config.mjs';
 
 const CF_INSIGHTS_SCRIPT = 'https://static.cloudflareinsights.com';
 const CF_INSIGHTS_REPORT = 'https://cloudflareinsights.com';
@@ -23,7 +24,8 @@ export function secureHtml(html, env = {}) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     // Bootstrap icons embed their font; this does not permit executable data URLs.
-    "font-src 'self' data:",
+    // The home page's Timeless fonts come from R2 (scripts/fonts-config.mjs).
+    `font-src 'self' data: ${FONT_ORIGIN}`,
     "media-src 'self'",
     `connect-src 'self' ${apiOrigin} ${socket.origin} ${CF_INSIGHTS_REPORT}`,
     "object-src 'none'",

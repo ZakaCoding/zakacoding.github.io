@@ -111,7 +111,7 @@ export function Welcome() {
               <motion.a
                 className="hero-action hero-action-work"
                 aria-label="Explore my work"
-                href="/#/archive"
+                href="/portfolio/#/archive"
                 whileTap={{ scale: 0.985 }}
                 transition={{ type: 'spring', stiffness: 520, damping: 32 }}
               >
@@ -141,7 +141,7 @@ export function Welcome() {
               <motion.a
                 className="hero-action hero-action-chat"
                 aria-label="Let’s talk"
-                href="/#/about?chat=1"
+                href="/portfolio/#/playground?chat=1"
                 whileTap={{ scale: 0.98 }}
                 transition={{ type: 'spring', stiffness: 520, damping: 32 }}
               >

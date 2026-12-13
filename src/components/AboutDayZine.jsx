@@ -126,7 +126,7 @@ export function AboutDayZine() {
             <p>{active.body}</p>
           </motion.div>
         </AnimatePresence>
-        <a className="zine-room-link" href="/#/archive">the work itself is on the desk · room 03 →</a>
+        <a className="zine-room-link" href="/portfolio/#/archive">the work itself is on the desk · room 03 →</a>
       </div>
 
       <div className="zine-cards">

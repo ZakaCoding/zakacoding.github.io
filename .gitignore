@@ -30,3 +30,7 @@ graphify-out
 .env.local
 # Raw Craft browser captures; curated WebP evidence is committed.
 /docs/evidence/craft-story/*.png
+
+# Timeless fonts (Timeless Free Font License 1.2): free to embed on the site,
+# but never in a public repository. Get them from timeless.co/type.
+/public/home/fonts/

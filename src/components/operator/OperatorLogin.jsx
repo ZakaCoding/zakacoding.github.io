@@ -15,7 +15,7 @@ export function OperatorLogin({ isAuthenticating, notice, onLogin }) {
 
   return (
     <main className="operator-login-shell">
-      <a className="operator-back-link" href="/#/about">
+      <a className="operator-back-link" href="/portfolio/#/playground">
         <ArrowLeft aria-hidden="true" />
         Portfolio
       </a>
