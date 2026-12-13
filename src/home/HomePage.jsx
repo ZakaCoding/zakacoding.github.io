@@ -5,6 +5,7 @@ import { Memoji } from './Memoji';
 import { ProjectVisual } from './ProjectVisuals';
 import { GithubGraph } from './GithubGraph';
 import { Gallery } from './Gallery';
+import { Sidebar } from './Sidebar';
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -99,6 +100,8 @@ export function HomePage() {
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
+      <Sidebar shift={shift} />
+      <div className="sheet">
       <header className="top">
         <a className="brand" href="/" aria-label="Zaka Noor, home">
           <span className="brand-mark">
@@ -202,6 +205,7 @@ export function HomePage() {
         </div>
         <p className="foot-small">Gallery objects from The Met Open Access (CC0). Product names and logos are trademarks of their owners.</p>
       </footer>
+      </div>
     </>
   );
 }

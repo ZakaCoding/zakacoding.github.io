@@ -134,6 +134,57 @@ h1, h2, h3, p { margin: 0; }
 }
 .shift[aria-checked='true'] .shift-knob { transform: translateX(20px); }
 
+/* ---------- Sidebar (desktop and tablet; phones never show it) ----------
+   Closed (the default) the page is exactly as it was and only the toggle shows,
+   top left. Open, the page becomes a sheet on a grey frame, the sidebar beside it.
+   The layout below answers to the sheet's width (container queries), not the window's. */
+:root { --frame: #efefef; --side-open: 248px; --sheet-gap: 10px; }
+:root[data-shift='night'] { --frame: #000000; }
+.sheet { position: relative; container: sheet / inline-size; background: var(--bg); }
+.side { display: none; }
+
+@media (min-width: 768px) {
+  .side { display: block; position: fixed; inset: 0 auto 0 0; z-index: 30; width: 0; }
+  /* z-index: above the open panel, which fills the sidebar and would take the click that closes it. */
+  .side-toggle {
+    position: absolute; z-index: 1; top: 30px; left: 14px; display: grid; place-items: center; width: 36px; height: 36px;
+    padding: 0; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  }
+  .side-toggle:hover { background: var(--chip); color: var(--ink); }
+  .side-toggle:active { transform: scale(0.94); }
+  .side-toggle svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+  /* Where the window is too narrow for the toggle beside the header, the header steps aside. */
+  :root[data-side='closed'] .top { padding-left: max(0px, 58px - max(var(--gutter), (100vw - var(--wrap)) / 2)); }
+
+  :root[data-side='open'] body { background: var(--frame); }
+  :root[data-side='open'] .side { width: var(--side-open); }
+  :root[data-side='open'] .sheet {
+    min-height: calc(100svh - var(--sheet-gap));
+    margin: var(--sheet-gap) var(--sheet-gap) 0 var(--side-open);
+    border-radius: 16px 16px 0 0; box-shadow: 0 0 0 1px var(--line);
+  }
+
+  .side-panel { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 84px 14px 14px; }
+  .side-panel[hidden] { display: none; }
+  .side-note { margin: auto 0; text-align: center; font: 400 18px/1.4 var(--serif); letter-spacing: -0.01em; color: var(--muted); }
+  /* The grass box: the Leaf Shadow canvas fills it; the colour shows while it loads. */
+  .side-grass { position: relative; flex: none; height: 220px; border-radius: 14px; overflow: hidden; background: #b9d38f; box-shadow: 0 0 0 1px var(--line); }
+  .side-grass.dark { background: #1d2a1d; }
+  .is-siding .side-panel > * { animation: side-in 0.5s var(--ease) both 0.18s; }
+
+  .is-siding body { transition: background-color 0.35s ease; }
+  .is-siding .sheet { transition: margin 0.45s var(--ease), border-radius 0.45s var(--ease), box-shadow 0.3s ease; }
+}
+
+@keyframes side-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* Knowns UI Leaf Shadow (vendored, MIT): the classes that replace its Tailwind ones. */
+.kn-frame { position: relative; isolation: isolate; overflow: hidden; }
+.kn-layer { position: absolute; inset: 0; z-index: -1; pointer-events: none; user-select: none; }
+.kn-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.kn-fill { position: absolute; inset: 0; }
+
 /* ---------- Hero ---------- */
 .hero { min-height: 100svh; display: flex; align-items: center; padding: 128px 0 96px; }
 
@@ -167,7 +218,7 @@ h1, h2, h3, p { margin: 0; }
 .section { padding: clamp(96px, 12vh, 132px) 0; }
 /* One section per screen, as on the Penpot screen guides. */
 #github, #contact { min-height: 100svh; }
-@media (min-width: 901px) { #projects { min-height: 200svh; } }
+@container sheet (min-width: 901px) { #projects { min-height: 200svh; } }
 .section h2 { font-family: var(--serif); font-size: clamp(30px, 1.2vw + 18px, 36px); font-weight: 400; letter-spacing: -0.015em; line-height: 1.15; }
 .lede { margin-top: 16px; font-size: 17px; line-height: 1.6; color: var(--muted); }
 
@@ -372,16 +423,16 @@ h1, h2, h3, p { margin: 0; }
 .foot-small { margin-top: 6px; font-size: 12px; color: var(--muted); }
 
 /* ---------- Smaller screens ---------- */
-@media (max-width: 1100px) {
+@container sheet (max-width: 1100px) {
   .section { padding: 96px 0; }
   .card-lg .card-visual { height: 400px; }
   .card-sm .card-visual { height: 270px; }
   .cards-two { margin-top: 40px; }
 }
 
-@media (min-width: 601px) and (max-width: 900px) { .gallery .frame { height: 320px; } }
+@container sheet (min-width: 601px) and (max-width: 900px) { .gallery .frame { height: 320px; } }
 
-@media (max-width: 900px) {
+@container sheet (max-width: 900px) {
   .cards-three { grid-template-columns: repeat(2, 1fr); }
   .gallery {
     display: flex; gap: 12px; height: auto; width: 100%; margin-top: 56px;
@@ -394,8 +445,8 @@ h1, h2, h3, p { margin: 0; }
   .frame:hover { transform: none; box-shadow: none; }
 }
 
-@media (max-width: 720px) {
-  :root { --gutter: 20px; }
+@container sheet (max-width: 720px) {
+  .top, main, .foot { --gutter: 20px; }
   .top { flex-wrap: wrap; row-gap: 4px; padding-top: 18px; }
   .top-nav { order: 3; width: 100%; margin-left: 0; gap: 20px; }
   .shift { margin-left: auto; }
@@ -410,7 +461,7 @@ h1, h2, h3, p { margin: 0; }
   .stack dt { padding: 4px 0 8px; }
 }
 
-@media (max-width: 420px) {
+@container sheet (max-width: 420px) {
   .shift-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .shift { padding-left: 12px; }
   .bubble { font-size: 13px; }
@@ -429,7 +480,9 @@ h1, h2, h3, p { margin: 0; }
 /* Ctrl+P prints the page as a plain one: no toggle, no gallery, no memoji. */
 @media print {
   :root, :root[data-shift='night'] { --bg: #fff; --ink: #000; --muted: #444; --sleep: #444; --line: #ccc; --card: #fff; --panel: #f4f4f4; --chip: #eee; }
-  .top-nav, .shift, .memoji, .gallery, .card-visual, .skip { display: none !important; }
+  .top-nav, .shift, .memoji, .gallery, .card-visual, .skip, .side { display: none !important; }
+  body { background: #fff; }
+  .sheet { margin: 0; box-shadow: none; }
   .top { position: static; }
   .hero { min-height: 0; padding: 24px 0; }
   .section { padding: 24px 0; }
