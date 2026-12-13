@@ -626,8 +626,16 @@ a.hero-story-card:hover {
   text-underline-offset: 4px;
 }
 .portfolio-studio-link:hover { color: #1d1d1f; }
+.portfolio-legal {
+  max-width: 22rem;
+  margin: 1rem 0 0 auto;
+  color: #6e6e73;
+  font: 400 0.75rem/1.5 Mona, system-ui, sans-serif;
+  text-align: right;
+}
 @media (max-width: 767px) {
   .portfolio-studio-link { text-align: left; }
+  .portfolio-legal { margin-left: 0; text-align: left; }
   .home-hero-footer { flex-wrap: wrap; gap: 0.5rem 1rem; }
 }
 

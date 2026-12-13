@@ -52,3 +52,9 @@ The `public/CNAME` file keeps `zakacoding.dev` attached to GitHub Pages across r
 After deploying, open `https://zakacoding.dev/operator/` in Safari and use Share → Add to Home Screen. The shortcut should be named **Zaka Desk**. Replace an old shortcut that launches About; its saved launch URL may still belong to the portfolio app. Sign in and enable notifications from the new Desk shortcut. Operator authentication remains on the backend.
 
 Run `npm run build && node --test tests/operator-entry.test.mjs` to check the built entry page, manifest, legacy routes, and notification targets.
+
+## License and trademarks
+
+Copyright © 2021–2026 Zaka M. Noor. All rights reserved. The repository is public so that you can read it. You may view it, fork it on GitHub and learn from the code. Copying or hosting the site, its designs, its writing or its images needs written permission: ask at hello@zakacoding.dev. Third-party code, fonts, icons and images keep their own licences. [LICENSE](LICENSE) has the full terms and lists that material.
+
+ZakaCoding™ and the Za</ logo are trademarks of Zaka M. Noor. Neither the licence nor a fork grants the right to use them. Other product names and logos are trademarks of their owners.

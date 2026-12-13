@@ -2,6 +2,7 @@
   "homepage": "https://zakacoding.dev/",
   "name": "gh-pages",
   "private": true,
+  "license": "UNLICENSED",
   "version": "0.0.0",
   "type": "module",
   "engines": {
