@@ -6,6 +6,7 @@ import { ProjectVisual } from './ProjectVisuals';
 import { GithubGraph } from './GithubGraph';
 import { Gallery } from './Gallery';
 import { Sidebar } from './Sidebar';
+import { Brand } from './Brand';
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -103,13 +104,7 @@ export function HomePage() {
       <Sidebar shift={shift} />
       <div className="sheet">
       <header className="top">
-        <a className="brand" href="/" aria-label="Zaka Noor, home">
-          <span className="brand-mark">
-            <img src="/logo/zaka.svg" width="28" height="28" alt="" />
-            <img src="/logo/coding.svg" width="28" height="28" alt="" />
-          </span>
-          <span className="brand-name">Zaka Noor</span>
-        </a>
+        <Brand />
         <nav className="top-nav" aria-label="Main">
           <a href="#projects">Projects</a>
           <a href={LINKS.playground}>Playground</a>
