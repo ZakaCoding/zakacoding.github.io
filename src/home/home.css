@@ -104,9 +104,36 @@ h1, h2, h3, p { margin: 0; }
   display: flex; align-items: center; gap: 24px; padding: 26px 0;
 }
 .brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; min-height: 44px; }
-.brand-mark { display: inline-flex; gap: 3px; border-radius: 11px; transition: transform 0.25s var(--ease); }
-.brand-mark img { width: 28px; height: 28px; }
-.brand:hover .brand-mark { transform: rotate(-4deg); }
+.brand-mark { display: inline-flex; border-radius: 11px; }
+/* The header logo plays once on load and again on hover (Brand.jsx): Za, then the
+   second tile slides out as K, crosses into A (Λ) and settles as "</". Only the
+   groups around the official shapes move; their own transforms stay as drawn. */
+.brand-logo { display: block; width: 59.17px; height: 28px; overflow: visible; }
+.brand-logo .t1, .brand-logo .b { transform-box: fill-box; transform-origin: 50% 50%; }
+.brand-logo.is-playing .t1 { animation: logo-za-in 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.brand-logo.is-playing .t2 { animation: logo-tile-out 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.4s both, logo-show 0s linear 0.4s both; }
+.brand-logo.is-playing .b-slash { animation: logo-slash 1.7s linear 1s both; }
+.brand-logo.is-playing .b-upper { animation: logo-upper 1.7s linear 1s both; }
+.brand-logo.is-playing .b-lower { animation: logo-lower 1.7s linear 1s both; }
+@keyframes logo-za-in { from { opacity: 0; transform: scale(0.9); } }
+@keyframes logo-tile-out { from { transform: translateX(-570px); } }
+@keyframes logo-show { from { visibility: hidden; } to { visibility: visible; } }
+@keyframes logo-slash {
+  0%, 17.6% { transform: translate(-184.05px, 0) rotate(0deg); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  44.1%, 70.6% { transform: translate(-57.54px, -0.58px) rotate(-40deg); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+@keyframes logo-upper {
+  0%, 26.5% { transform: translate(131.25px, 0) rotate(0deg); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  52.9%, 70.6% { transform: translate(56.08px, -28.85px) rotate(-40deg); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+@keyframes logo-lower {
+  0%, 26.5% { transform: translate(131.25px, 0) rotate(0deg); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  52.9%, 70.6% { transform: translate(6.15px, 10.81px) rotate(80deg); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+@media (prefers-reduced-motion: reduce) { .brand-logo * { animation: none !important; } }
 :root[data-shift='night'] .brand-mark { background: #1f1f1f; padding: 5px; margin: -5px; }
 .brand-name { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
 
