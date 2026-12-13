@@ -1,0 +1,32 @@
+# ZakaCoding — Zaka Noor
+
+> Zaka is a software engineer in Jakarta. By day he leads an engineering team of eleven and stays hands-on in the code. At night he builds his own tools under the name ZakaCoding.
+
+Personal site of Zaka Noor (ZakaCoding), a software engineer in Jakarta (GMT+7). The full portfolio is at https://zakacoding.dev/portfolio/.
+
+## ZakaCoding projects
+
+- [Design Studio](https://design.zakacoding.dev): Built a hosted design platform on the open-source Penpot engine, with an MCP server, so people can bring their own AI tools onto the canvas.
+- [Craft](https://zakacoding.dev/work/craft/): Built an AI design agent that proposes each change before it edits, so the designer keeps the final say.
+- [OwA](https://zakacoding.dev/work/owa/): Released a local-first coding agent for Ollama, so the model and the code never leave the developer's machine.
+- [Open CMAP](https://zakacoding.dev/work/open-cmap/): Built concept mapping for learners and teachers, so a teacher can see how a student connects ideas.
+- CKL Developers: Built his team's internal portal, so a new engineer can find every system, its status and its docs on day one.
+
+## Project stories
+
+- [Craft](https://zakacoding.dev/work/craft/): An AI companion inside Design Studio. Plan ideas, review proposed changes, and create editable designs with your approval.
+- [OwA](https://zakacoding.dev/work/owa/): A coding agent built around local models, repository context, and a developer’s own machine.
+- [Logistics ecosystem](https://zakacoding.dev/work/logistics/): Connected software for order, warehouse, transport, fleet, and vendor operations.
+- [Open CMAP](https://zakacoding.dev/work/open-cmap/): A visual workspace for organizing concepts and the relationships between them.
+
+## Products
+
+- [Design Studio](https://design.zakacoding.dev/start): browser design workspace with AI agents (Craft). Its own guide for AI tools: https://design.zakacoding.dev/llms.txt
+
+## Contact
+
+- [Playground and conversation](https://zakacoding.dev/portfolio/#/playground)
+- Email: hello@zakacoding.dev
+- LinkedIn: https://www.linkedin.com/in/zakanoor
+- GitHub: https://github.com/ZakaCoding
+- CV: https://zakacoding.dev/cv/Zaka-Noor-CV.pdf
