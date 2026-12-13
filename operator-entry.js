@@ -7,7 +7,7 @@
     if (operatorDocument) {
       if (hash && !operatorHash) {
         // Portfolio navigation must leave the Desk document and its manifest.
-        window.location.replace(`/${search}${hash}`);
+        window.location.replace(`/portfolio/${search}${hash}`);
       } else {
         // Preserve notification conversation queries when opening a bare URL.
         const route = hash || `#/operator${search}`;
