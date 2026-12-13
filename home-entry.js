@@ -34,4 +34,9 @@
   }
   document.documentElement.dataset.shift = shift;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', shift === 'night' ? '#0b0b0b' : '#fcfcfc');
+
+  // The sidebar (desktop and tablet) starts closed; one opened stays open for the visit.
+  let side = null;
+  try { side = window.sessionStorage.getItem('zc-side'); } catch { /* storage blocked */ }
+  document.documentElement.dataset.side = side === 'open' && window.matchMedia('(min-width: 768px)').matches ? 'open' : 'closed';
 })();
