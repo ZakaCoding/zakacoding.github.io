@@ -1,0 +1,100 @@
+# Refreshes the GitHub contribution graph on the home page once a day.
+#
+# The page fetches /data/github-contributions.json when it loads (no-cache),
+# so writing that one file to the gh-pages branch is enough: no rebuild, no
+# deploy. The file has the same shape that scripts/fetch-github-contributions.mjs
+# writes on every local build, so a deploy and this job never disagree.
+#
+# A pull request that changes this file runs it as a dry run: it fetches and
+# checks the numbers but pushes nothing.
+name: GitHub contributions
+
+on:
+  schedule:
+    - cron: '23 17 * * *' # 00:23 in Jakarta (UTC+7)
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/github-contributions.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: github-contributions
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out gh-pages
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          fetch-depth: 1
+
+      - name: Fetch the last year of contributions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LOGIN: ZakaCoding
+          OUT: data/github-contributions.json
+        run: |
+          node --input-type=module <<'EOF'
+          import { existsSync, readFileSync } from 'node:fs';
+          import { appendFile, mkdir, writeFile } from 'node:fs/promises';
+          import { dirname } from 'node:path';
+
+          const { GH_TOKEN, LOGIN, OUT, GITHUB_STEP_SUMMARY } = process.env;
+          const levels = { NONE: 0, FIRST_QUARTILE: 1, SECOND_QUARTILE: 2, THIRD_QUARTILE: 3, FOURTH_QUARTILE: 4 };
+          const query = `query($login: String!) { user(login: $login) { contributionsCollection { contributionCalendar {
+            totalContributions weeks { contributionDays { date contributionCount contributionLevel } } } } } }`;
+
+          const response = await fetch('https://api.github.com/graphql', {
+            method: 'POST',
+            headers: { authorization: `bearer ${GH_TOKEN}`, 'content-type': 'application/json', 'user-agent': 'zakacoding-contributions' },
+            body: JSON.stringify({ query, variables: { login: LOGIN } }),
+          });
+          const body = await response.json();
+          if (!response.ok || body.errors) throw new Error(`GitHub answered ${response.status}: ${JSON.stringify(body.errors ?? body).slice(0, 300)}`);
+
+          const calendar = body.data.user.contributionsCollection.contributionCalendar;
+          const weeks = calendar.weeks.map((week) => week.contributionDays.map((day) => [day.contributionCount, levels[day.contributionLevel] ?? 0]));
+          const data = {
+            login: LOGIN,
+            total: calendar.totalContributions,
+            start: calendar.weeks[0].contributionDays[0].date,
+            updatedAt: new Date().toISOString(),
+            weeks,
+          };
+
+          // Never publish a broken or gutted file: the page keeps yesterday's graph instead.
+          if (!Number.isInteger(data.total) || weeks.length < 52 || weeks.some((week) => week.length < 1 || week.length > 7)) {
+            throw new Error(`Unexpected calendar: total ${data.total}, ${weeks.length} weeks.`);
+          }
+          const before = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')).total : null;
+          if (before && data.total < before * 0.5) {
+            throw new Error(`Total fell from ${before} to ${data.total} overnight; not publishing it. Private contributions may have dropped out.`);
+          }
+
+          await mkdir(dirname(OUT), { recursive: true });
+          await writeFile(OUT, `${JSON.stringify(data)}\n`);
+          const line = `${data.total} contributions since ${data.start} (${weeks.length} weeks); the live file had ${before ?? 'none'}.`;
+          console.log(line);
+          if (GITHUB_STEP_SUMMARY) await appendFile(GITHUB_STEP_SUMMARY, `${line}\n`);
+          EOF
+
+      - name: Commit to gh-pages
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898283+github-actions[bot]@users.noreply.github.com'
+          git add data/github-contributions.json
+          if git diff --cached --quiet; then
+            echo 'No change to publish.'
+            exit 0
+          fi
+          git commit -q -m "data: refresh GitHub contributions ($(date -u +%F))"
+          # A deploy may have landed in between: replay on top of it once.
+          git push -q origin HEAD:gh-pages || { git pull -q --rebase origin gh-pages && git push -q origin HEAD:gh-pages; }
