@@ -1,0 +1,41 @@
+Copyright (c) 2021-2026 Zaka M. Noor. All rights reserved.
+
+This repository holds the source of zakacoding.dev: its code, page designs,
+writing, photographs, CV, and the ZakaCoding name and logo. Zaka M. Noor owns the
+copyright in this work, except for the third-party material listed below. The
+repository is public so that people can read it. Publishing it does not grant
+a licence.
+
+You may:
+
+- view this repository and fork it on GitHub, as the GitHub Terms of Service
+  allow;
+- read the code to learn from it;
+- link to zakacoding.dev or to this repository.
+
+Without written permission from Zaka M. Noor, you may not copy, modify, publish,
+distribute, sell, or host this work or any substantial part of it, including
+the page designs, the writing, and the images. To ask for permission, write to
+hello@zakacoding.dev.
+
+Trademarks
+
+ZakaCoding and the Za</ logo are trademarks of Zaka M. Noor. This notice grants
+no right to use them, and neither does a fork.
+
+Third-party material
+
+The following material belongs to its owners. It keeps its own licence, and
+this notice does not cover it:
+
+- src/vendor/knowns-ui/leaf-shadow/: MIT License, Copyright (c) 2026 Knowns
+  Lab. See the LICENSE file in that folder.
+- The fonts in src/assets/font/ belong to their designers and keep their own
+  licences. Licence texts that came with a font sit beside it.
+- The icons and logos in public/home/icons/ and public/logo/vendor/ are
+  trademarks of their owners. public/home/icons/icons-credits.json lists the
+  source and licence of each icon file.
+- The gallery images in src/assets/image/greek/ show objects from The Met Open
+  Access programme, released into the public domain (CC0).
+- npm packages are licensed by their authors. Each package's licence is listed
+  in package-lock.json.
