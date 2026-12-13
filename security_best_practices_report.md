@@ -54,3 +54,16 @@ The build produces `dist/cloudflare-security-headers.json` with CSP plus `frame-
 - Modern browser support follows the upgraded compiler: Chrome 111+, Safari 16.4+, Firefox 128+. Chromium was available for local checks; actual Safari/Firefox devices were not tested.
 
 No push, Pages publication, Fly deployment, or Cloudflare change was performed. Apply and verify the edge rule when publishing this build.
+
+## Update — 2026-12-13
+
+Dependabot reported 12 open alerts against the lockfile; all are resolved and `npm audit` (full and `--omit=dev`) reports 0 again.
+
+| Package | Alerts | Change |
+| --- | --- | --- |
+| `vite` (dev, direct) | 6: launch-editor on Windows, `server.fs` bypasses, cross-origin script via custom middleware | 8.3.2 → **8.4.2** |
+| `react-router` (runtime, via `react-router-dom`) | 2 high: SSR route-manifest DoS, turbo-stream prototype pollution | 7.18.4 → **7.18.7** |
+| `cross-spawn` (dev, via ESLint) | 1 critical, 2 high: Windows command and argument injection | 7.0.6 → **7.1.2** |
+| `glob` (dev) | 1 moderate: absolute `ignore` bypassed when the root contains braces; no fix below 14.0.6 | removed from the tree: `gh-pages` 6.1.1 → **6.3.0** (globby 11, no glob) and ESLint 8 → **9.39.5** (flat-cache 4, no rimraf) |
+
+ESLint moved to a flat config (`eslint.config.js`) with the same rule sets as the old `.eslintrc.cjs`. ESLint 9 is past its support window; it stays because `eslint-plugin-react` 7.37.5 supports ESLint up to 9, and it has no known advisory. A clean `npm ci` succeeds without force or legacy peer options. Lint, the production build, all Node tests and the generated CSP (unchanged) pass, and the home page, portfolio routes and redirects, and the operator page render in Chromium.
