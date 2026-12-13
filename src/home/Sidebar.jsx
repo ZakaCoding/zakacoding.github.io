@@ -1,14 +1,35 @@
 /* eslint-disable react/prop-types */
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { LINKS } from './content';
 
-// The grass box (Knowns UI Leaf Shadow, MIT) loads only when the sidebar first opens.
-const LeafShadow = lazy(() => import('../vendor/knowns-ui/leaf-shadow/leaf-shadow').then((module) => ({ default: module.LeafShadow })));
+// The grass box is Knowns UI Leaf Shadow (MIT), a WebGL shader. Its module is
+// fetched as soon as the pointer or keyboard focus reaches the toggle, so a
+// click never waits for the download.
+const loadLeafShadow = () => import('../vendor/knowns-ui/leaf-shadow/leaf-shadow');
+const preloadLeafShadow = () => { loadLeafShadow().catch(() => { /* retried on open */ }); };
+const LeafShadow = lazy(() => loadLeafShadow().then((module) => ({ default: module.LeafShadow })));
+
+// A grass module that cannot load (offline, blocked) must not take the page
+// down with it: the box keeps its fallback colour instead.
+class GrassBoundary extends Component {
+  state = { failed: false };
+
+  static getDerivedStateFromError() { return { failed: true }; }
+
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
+// How long the fallback switch moves things: the sheet's margin transition
+// (0.45 s) plus the panel's entrance (0.18 s delay, 0.5 s long). Keep in step
+// with home.css.
+const SETTLE_MS = 700;
 
 // Desktop and tablet only (CSS hides it under 768 px). Closed by default: the page
 // looks as it always has and only the toggle shows, top left. Open, the page
 // becomes a sheet on a grey frame and the sidebar sits beside it.
 const readOpen = () => document.documentElement.dataset.side === 'open';
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function PanelIcon() {
   return (
@@ -21,47 +42,90 @@ function PanelIcon() {
 
 export function Sidebar({ shift }) {
   const [open, setOpen] = useState(readOpen);
+  // The grass mounts only after the first opening has settled, then stays
+  // mounted: closing hides it (it stops itself when out of view), so opening
+  // again never creates a WebGL context or compiles the shader a second time.
+  const [grass, setGrass] = useState(open);
+  // While the sheet moves, the grass holds one still frame, so the shader and
+  // the transition never compete for the GPU.
+  const [settled, setSettled] = useState(true);
   const timer = useRef(0);
+  const running = useRef(null);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const toggle = () => {
     const root = document.documentElement;
     const next = !open;
-    // Transitions run only while switching, so the page never animates on load.
-    root.classList.add('is-siding');
+    const apply = () => {
+      root.dataset.side = next ? 'open' : 'closed';
+      try { window.sessionStorage.setItem('zc-side', root.dataset.side); } catch { /* storage blocked */ }
+      flushSync(() => setOpen(next));
+    };
+    const settle = () => {
+      setSettled(true);
+      if (next) setGrass(true);
+    };
+    setSettled(false);
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => root.classList.remove('is-siding'), 700);
-    root.dataset.side = next ? 'open' : 'closed';
-    try { window.sessionStorage.setItem('zc-side', root.dataset.side); } catch { /* storage blocked */ }
-    setOpen(next);
+
+    // Preferred: a view transition. The browser takes a picture of the page
+    // before and after the switch and moves the pictures on the compositor, so
+    // nothing is laid out or repainted while the sheet slides (animating the
+    // margins repainted the whole page every frame).
+    if (document.startViewTransition && !reducedMotion()) {
+      root.classList.add('is-siding-vt');
+      root.dataset.sideTo = next ? 'open' : 'closed';
+      const transition = document.startViewTransition(apply);
+      running.current = transition;
+      transition.finished.finally(() => {
+        // A second click starts a new transition and skips this one: leave
+        // the cleanup to the newest.
+        if (running.current !== transition) return;
+        running.current = null;
+        root.classList.remove('is-siding-vt');
+        delete root.dataset.sideTo;
+        settle();
+      });
+      return;
+    }
+
+    // Fallback without view transitions: CSS transitions on the sheet's margins,
+    // which run only while switching, so the page never animates on load.
+    root.classList.add('is-siding');
+    timer.current = window.setTimeout(() => {
+      root.classList.remove('is-siding');
+      settle();
+    }, reducedMotion() ? 0 : SETTLE_MS);
+    apply();
   };
 
   return (
     <aside className="side" aria-label="Sidebar">
-      <button type="button" className="side-toggle" aria-expanded={open} aria-controls="side-panel" onClick={toggle}>
+      <button type="button" className="side-toggle" aria-expanded={open} aria-controls="side-panel"
+        onClick={toggle} onPointerEnter={preloadLeafShadow} onFocus={preloadLeafShadow}>
         <PanelIcon />
         <span className="sr-only">{open ? 'Close the sidebar' : 'Open the sidebar'}</span>
       </button>
       <div className="side-panel" id="side-panel" hidden={!open}>
-        {open && (
-          <>
-            {/* Set like Deena Dhayalan's holding page: one sans line with a serif word, a grey line under it. */}
-            <div className="side-note">
-              <p>Nothing on here. <span className="side-serif">LOL</span></p>
-              <p className="side-aside">Meanwhile, read my <a href={LINKS.cv} download="Zaka-Noor-CV.pdf">résumé</a> :)</p>
-            </div>
-            {/* Sunlight through leaves by day; a darker, calmer canopy on the night shift. */}
-            <div className={`side-grass${shift === 'night' ? ' dark' : ''}`}>
+        {/* Set like Deena Dhayalan's holding page: one sans line with a serif word, a grey line under it. */}
+        <div className="side-note">
+          <p>Nothing on here. <span className="side-serif">LOL</span></p>
+          <p className="side-aside">Meanwhile, read my <a href={LINKS.cv} download="Zaka-Noor-CV.pdf">résumé</a> :)</p>
+        </div>
+        {/* Sunlight through leaves by day; a darker, calmer canopy on the night shift. */}
+        <div className={`side-grass${shift === 'night' ? ' dark' : ''}`}>
+          {grass && (
+            <GrassBoundary>
               <Suspense fallback={null}>
-                <LeafShadow key={shift} className="kn-fill" variant="grass" wind={shift === 'night' ? 0.55 : 1} />
+                <LeafShadow key={shift} className="kn-fill" variant="grass" wind={shift === 'night' ? 0.55 : 1} paused={!settled} />
               </Suspense>
-            </div>
-            <p className="side-credit">
-              Found on Threads. Credit to <a href="https://knowns-ui.com/docs/leaf-shadow" target="_blank" rel="noreferrer">Knowns UI</a>.
-            </p>
-          </>
-        )}
+            </GrassBoundary>
+          )}
+        </div>
+        <p className="side-credit">
+          Found on Threads. Credit to <a href="https://knowns-ui.com/docs/leaf-shadow" target="_blank" rel="noreferrer">Knowns UI</a>.
+        </p>
       </div>
     </aside>
   );
