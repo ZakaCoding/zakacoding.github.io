@@ -2,8 +2,9 @@
 //
 // Uses the GitHub CLI's own login (`gh api graphql`), so no token is read or
 // printed here. When gh is missing or offline, the committed snapshot stays and
-// the build carries on. A Cloudflare Worker or a scheduled Action can later
-// replace this with a live feed that writes the same file shape.
+// the build carries on. Between deploys, the daily workflow on main
+// (.github/workflows/github-contributions.yml) writes the same file shape to
+// gh-pages; keep the two in step.
 import { execFile } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';

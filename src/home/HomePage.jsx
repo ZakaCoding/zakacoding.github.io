@@ -153,7 +153,7 @@ export function HomePage() {
         <section id="github" className="section" aria-labelledby="github-title">
           <div className="text-col">
             <h2 id="github-title">The work so far</h2>
-            <p className="lede">Four numbers, then a year of GitHub, pulled from his profile each time the site is built. Under it, the tools he uses most.</p>
+            <p className="lede">Four numbers, then a year of GitHub, pulled from his profile every day. Under it, the tools he uses most.</p>
           </div>
           <div className="wrap">
             <ul className="facts">

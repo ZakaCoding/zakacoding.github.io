@@ -4,8 +4,9 @@ import { LINKS } from './content';
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAY_MS = 86_400_000;
 
-// Reads the snapshot the build refreshes (scripts/fetch-github-contributions.mjs).
-// A live source can later write the same JSON without touching this component.
+// Reads /data/github-contributions.json. A daily workflow on main
+// (.github/workflows/github-contributions.yml) rewrites it on gh-pages, and
+// every build refreshes it too (scripts/fetch-github-contributions.mjs).
 export function GithubGraph() {
   const [data, setData] = useState(null);
   const scroller = useRef(null);
