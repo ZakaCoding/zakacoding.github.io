@@ -7,7 +7,7 @@ self.addEventListener('push', (event) => {
   try { payload = event.data?.json(); } catch { payload = null; }
   const url = payload?.operator
     ? `/operator/#/operator?conversation=${encodeURIComponent(payload.conversation_id || '')}`
-    : '/#/about?chat=1';
+    : '/portfolio/#/playground?chat=1';
   event.waitUntil(self.registration.showNotification(payload?.title || 'ZakaCoding', {
     body: payload?.body || 'You have a new conversation update.',
     icon: '/logo/favicon.png', badge: '/logo/favicon.png',

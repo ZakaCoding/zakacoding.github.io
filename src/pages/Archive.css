@@ -140,7 +140,7 @@
   min-height: 2.65rem;
   padding: 0.55rem 0.85rem;
   border: 1px solid #d9c5b4;
-  border-radius: 0.55rem;
+  border-radius: var(--radius-sm);
   color: #5b3b2e;
   background: #fff9f1;
   box-shadow: 3px 5px 13px rgba(85, 58, 35, 0.13);
@@ -170,9 +170,9 @@
 .work-presence-card p { margin: -0.3rem 0 0; color: #6c6258; font-size: 0.7rem; line-height: 1.35; }
 .work-presence-card small { color: #74665a; font-size: 0.65rem; line-height: 1.4; }
 .work-presence-entry { display: flex; align-items: center; gap: 0.45rem; }
-.work-presence-entry input { width: 100%; min-width: 0; min-height: 2.35rem; padding: 0.5rem 0.6rem; border: 1px solid #d7c8b9; border-radius: 0.45rem; color: #29251f; background: #fff; font: 600 0.75rem Mona, system-ui, sans-serif; }
+.work-presence-entry input { width: 100%; min-width: 0; min-height: 2.35rem; padding: 0.5rem 0.6rem; border: 1px solid #d7c8b9; border-radius: var(--radius-sm); color: #29251f; background: #fff; font: 600 0.75rem Mona, system-ui, sans-serif; }
 .work-presence-entry input::placeholder { color: #82786f; font-weight: 500; }
-.work-presence-entry button { min-height: 2.35rem; padding: 0.45rem 0.75rem; border: 1px solid #9c563b; border-radius: 0.45rem; color: #fff; background: #9c563b; font: 750 0.72rem Mona, system-ui, sans-serif; }
+.work-presence-entry button { min-height: 2.35rem; padding: 0.45rem 0.75rem; border: 1px solid #9c563b; border-radius: var(--radius-sm); color: #fff; background: #9c563b; font: 750 0.72rem Mona, system-ui, sans-serif; }
 .work-presence-entry button:hover { background: #78412e; }
 .work-presence-entry button:disabled { opacity: 0.7; cursor: wait; }
 .work-presence-control input:focus-visible, .work-presence-control button:focus-visible { outline: 2px solid #a85537; outline-offset: 2px; }
@@ -211,7 +211,7 @@
   gap: 0.12rem;
   padding: 0.55rem 0.65rem;
   border: 1px solid rgba(167, 122, 92, 0.3);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   color: #5b3b2e;
   background: rgba(255, 250, 244, 0.94);
   box-shadow: 2px 4px 12px rgba(85, 58, 35, 0.09);
@@ -254,7 +254,8 @@
 }
 
 .canvas-board-scribble-one { top: 60%; left: 49%; }
-.canvas-board-scribble-two { right: 33%; bottom: 5%; transform: rotate(7deg); }
+/* Sits in the open space under the sticky note, not behind a card. */
+.canvas-board-scribble-two { left: 6%; bottom: 14%; transform: rotate(7deg); }
 .canvas-board-cross { position: absolute; color: #c8c0af; font: 300 2.5rem/1 Mona, sans-serif; pointer-events: none; }
 .canvas-board-cross-one { top: 4%; left: 58%; transform: rotate(17deg); }
 .canvas-board-cross-two { right: 30%; bottom: 19%; transform: rotate(-18deg); }
@@ -442,7 +443,7 @@
 .canvas-folder > span:last-child svg { flex: none; width: 1rem; height: 1rem; }
 
 .canvas-folder-contents { overflow: hidden; scroll-margin-top: 7rem; }
-.canvas-folder-inner { margin-top: 1.1rem; padding: clamp(1.5rem, 3vw, 3rem); border: 1px solid #dcc29c; border-radius: 1rem; background: #f1dfc3; }
+.canvas-folder-inner { margin-top: 1.1rem; padding: clamp(1.5rem, 3vw, 3rem); border: 1px solid #dcc29c; border-radius: var(--radius-md); background: #f1dfc3; }
 .canvas-folder-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
 .canvas-folder-heading span { color: #8c7151; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.12em; }
 .canvas-folder-heading h2 { margin: 0.35rem 0 0; font-size: clamp(1.7rem, 3vw, 2.75rem); line-height: 1; letter-spacing: -0.06em; }
@@ -450,7 +451,7 @@
 .canvas-folder-heading button:hover { background: #fff8ed; }
 .canvas-folder-heading button svg { width: 1.1rem; height: 1.1rem; }
 .canvas-folder-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
-.canvas-folder-project { display: flex; flex-direction: column; min-width: 0; padding: 0.75rem 0.75rem 1rem; border: 1px solid rgba(75, 59, 38, 0.12); border-radius: 0.45rem; color: #2d2b25; background: #fffdf7; box-shadow: 0 12px 24px rgba(70, 46, 23, 0.08); transition: box-shadow 180ms ease, transform 180ms ease; }
+.canvas-folder-project { display: flex; flex-direction: column; min-width: 0; padding: 0.75rem 0.75rem 1rem; border: 1px solid rgba(75, 59, 38, 0.12); border-radius: var(--radius-sm); color: #2d2b25; background: #fffdf7; box-shadow: 0 12px 24px rgba(70, 46, 23, 0.08); transition: box-shadow 180ms ease, transform 180ms ease; }
 .canvas-folder-project:hover { color: #2d2b25; box-shadow: 0 20px 30px rgba(70, 46, 23, 0.15); transform: translateY(-3px); }
 .canvas-folder-project img { width: 100%; height: 160px; border-radius: 0.2rem; object-fit: cover; }
 .canvas-folder-project:first-child img { object-position: center 25%; }
@@ -677,7 +678,7 @@
 .canvas-folder-art i { transition: transform 450ms cubic-bezier(.22,1,.36,1); }
 .canvas-folder[aria-expanded="true"] .canvas-folder-art i:first-child { transform: rotate(-24deg) translate(-30px,-15px); }
 .canvas-folder[aria-expanded="true"] .canvas-folder-art i:nth-child(2) { transform: rotate(23deg) translate(30px,-15px); }
-.desk-visitor-sticker { position: absolute; top: 38px; right: 31%; z-index: 5; width: 170px; overflow: hidden; border: 2px solid var(--sticker-color); border-radius: 7px; background: #fffef9; text-align: center; box-shadow: 3px 6px 12px #4034291a; touch-action: none; cursor: grab; }
+.desk-visitor-sticker { position: absolute; top: 38px; right: 31%; z-index: 5; width: 170px; overflow: hidden; border: 2px solid var(--sticker-color); border-radius: var(--radius-sm); background: #fffef9; text-align: center; box-shadow: 3px 6px 12px #4034291a; touch-action: none; cursor: grab; }
 .desk-sticker-grip { display: grid; width: 100%; padding: 6px; border: 0; color: white; background: var(--sticker-color); cursor: inherit; }
 .desk-sticker-grip strong { font: 850 16px/1 Mona, sans-serif; letter-spacing: .12em; }.desk-sticker-grip span { font: 10px/1.3 Mona, sans-serif; }
 .desk-visitor-sticker > b { display: block; padding: 12px 8px 4px; color: #34302c; font: italic 22px/1.15 Georgia, serif; overflow-wrap: anywhere; }

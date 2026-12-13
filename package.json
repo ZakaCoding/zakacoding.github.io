@@ -12,11 +12,15 @@
     "release:check": "node scripts/check-release-env.mjs",
     "deploy": "gh-pages -d dist",
     "dev": "vite",
-    "build": "vite build && node scripts/build-project-pages.mjs && node scripts/apply-security-policy.mjs",
+    "build": "npm run data:github && vite build && node scripts/strip-local-fonts.mjs && node scripts/build-project-pages.mjs && node scripts/apply-security-policy.mjs",
     "lint": "eslint src --ext js,jsx --report-unused-disable-directives --max-warnings 0",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "data:github": "node scripts/fetch-github-contributions.mjs",
+    "fonts:upload": "node scripts/upload-fonts.mjs",
+    "cv:build": "node scripts/build-cv.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "bootstrap-icons": "^1.10.5",
     "framer-motion": "^12.35.1",
     "laravel-echo": "^2.5.0",

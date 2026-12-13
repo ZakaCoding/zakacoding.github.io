@@ -35,7 +35,8 @@ test('legacy hash links move to a real document without losing the conversation'
 });
 test('canonical push link stays on Desk and portfolio navigation leaves it', () => {
   assert.equal(openPage('/operator/#/operator?conversation=abc').result.normalized, '/operator/#/operator?conversation=abc');
-  assert.equal(openPage('/operator/#/about').result.redirect, '/#/about');
+  // The portfolio lives at /portfolio/ now; its router turns /about into /playground.
+  assert.equal(openPage('/operator/#/about').result.redirect, '/portfolio/#/about');
   for (const path of ['/', '/#/about?chat=1', '/#/archive', '/#/operator-other']) {
     const { result } = openPage(path);
     assert.equal(result.redirect, undefined);
@@ -44,7 +45,7 @@ test('canonical push link stays on Desk and portfolio navigation leaves it', () 
 });
 test('built Desk has one static manifest and a separate app identity', async () => {
   const html = await readFile('dist/operator/index.html', 'utf8');
-  const root = await readFile('dist/index.html', 'utf8');
+  const root = await readFile('dist/portfolio/index.html', 'utf8');
   assert.equal((html.match(/rel="manifest"/g) || []).length, 1);
   assert.match(html, /rel="manifest" href="\/operator.webmanifest"/);
   assert.match(html, /apple-mobile-web-app-title" content="Zaka Desk"/);

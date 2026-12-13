@@ -1,14 +1,38 @@
+import { existsSync, rmSync } from 'node:fs'
+import path from 'node:path'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import { FONT_DEV_PATH, FONT_URL } from './scripts/fonts-config.mjs'
+
+// The Timeless fonts never ship in dist (license: no public repository). Dev
+// reads them from public/home/fonts; the build points the home page at R2.
+function fontsFromR2() {
+  return {
+    name: 'fonts-from-r2',
+    apply: 'build',
+    enforce: 'pre',
+    transform(code, id) {
+      if (id.split('?')[0].endsWith('/src/home/home.css')) return code.replaceAll(FONT_DEV_PATH, FONT_URL);
+      return null;
+    },
+    transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll(FONT_DEV_PATH, FONT_URL) },
+    // Vite copies public/ into the build, fonts included. They may never ship
+    // (Timeless licence, section 6), so every build drops them, not only npm run build.
+    writeBundle(options) {
+      const fonts = path.join(options.dir || 'dist', 'home', 'fonts');
+      if (existsSync(fonts)) rmSync(fonts, { recursive: true, force: true });
+    },
+  };
+}
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
   base: '/',
-  plugins: [react()],
+  plugins: [fontsFromR2(), react()],
   build: {
-    rollupOptions: { input: { portfolio: 'index.html', operator: 'operator/index.html' } },
+    rollupOptions: { input: { home: 'index.html', portfolio: 'portfolio/index.html', operator: 'operator/index.html' } },
   },
   server: {
     proxy: {

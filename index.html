@@ -1,28 +1,31 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-shift="day">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/logo/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <link rel="apple-touch-icon" href="/logo/favicon.png" />
-    <meta name="theme-color" content="#f5f5f7" />
-    <meta name="description" content="Zaka Noor (ZakaCoding), full-stack engineer building Design Studio, a browser workspace for design with AI agents, plus local AI tools and dependable systems." />
-    <title>ZakaCoding | Zaka Noor &amp; Design Studio</title>
+    <title>Zaka Noor, software engineer in Jakarta | ZakaCoding</title>
+    <meta name="description" content="Zaka Noor is a software engineer in Jakarta. By day he leads an engineering team; at night he builds Design Studio, Craft and OwA under the name ZakaCoding." />
     <link rel="canonical" href="https://zakacoding.dev/" />
-    <script src="/operator-entry.js"></script>
-    <link id="site-manifest" rel="manifest" href="/portfolio.webmanifest" />
+    <link rel="icon" type="image/png" href="/logo/favicon.png" />
+    <link rel="apple-touch-icon" href="/logo/favicon.png" />
+    <meta name="theme-color" content="#fcfcfc" />
+    <!-- Timeless Sans for the statement and body text (fonts.zakacoding.dev in production). -->
+    <link rel="preload" href="/home/fonts/TimelessSans-SansMedium.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/home/fonts/TimelessSans-SansRegular.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- Old /#/ links move to /portfolio/; the shift (day or night) is set before first paint. -->
+    <script src="/home-entry.js"></script>
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="ZakaCoding | Zaka Noor &amp; Design Studio" />
-    <meta property="og:description" content="Meet Zaka Noor and explore Design Studio by ZakaCoding: browser design with AI agents. Discover more work in logistics, local AI and visual thinking." />
+    <meta property="og:title" content="Zaka Noor, software engineer in Jakarta" />
+    <meta property="og:description" content="By day he leads an engineering team. At night he builds his own tools under the name ZakaCoding." />
     <meta property="og:url" content="https://zakacoding.dev/" />
     <meta property="og:image" content="https://zakacoding.dev/social-preview.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Zaka Noor","alternateName":"ZakaCoding","url":"https://zakacoding.dev/","jobTitle":"Full-stack engineer","sameAs":["https://github.com/ZakaCoding","https://www.linkedin.com/in/zaka-n-693018111"]}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Zaka Noor","alternateName":"ZakaCoding","url":"https://zakacoding.dev/","jobTitle":"IT Development Supervisor","address":{"@type":"PostalAddress","addressLocality":"Jakarta","addressCountry":"ID"},"sameAs":["https://github.com/ZakaCoding","https://www.linkedin.com/in/zakanoor"]}</script>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <script type="module" src="/src/home/main.jsx"></script>
   </body>
 </html>

@@ -34,7 +34,7 @@ function SmoothScroll() {
     window.scrollTo(0, 0);
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isHorizontalStory = location.pathname.startsWith('/about');
+    const isHorizontalStory = location.pathname.startsWith('/playground');
     const isOperatorDesk = location.pathname.startsWith('/operator');
     const isTouchDevice = navigator.maxTouchPoints > 0
       || window.matchMedia('(pointer: coarse)').matches;
@@ -58,6 +58,12 @@ function SmoothScroll() {
   return null;
 }
 
+// About was renamed Playground; old links (and ?chat=1) still land there.
+function AboutRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/playground${search}`} replace />;
+}
+
 function AppContent() {
   const location = useLocation();
   const isOperatorDesk = location.pathname.startsWith('/operator');
@@ -70,7 +76,7 @@ function AppContent() {
   }, [isOperatorDesk, location.pathname, location.search]);
   useEffect(() => {
     if (isOperatorDesk) return;
-    const page = location.pathname === '/about' ? 'About | Yes I wrote this in third person' : location.pathname === '/archive' ? 'Work | It worked on my machine' : 'ZakaCoding | Zaka Noor & Design Studio';
+    const page = location.pathname === '/playground' ? 'Playground | Yes I wrote this in third person' : location.pathname === '/archive' ? 'Work | It worked on my machine' : 'Portfolio | ZakaCoding';
     document.title = page;
   }, [location.pathname, isOperatorDesk]);
 
@@ -82,7 +88,8 @@ function AppContent() {
       <Suspense fallback={<main className="page-loading" aria-live="polite">Loading page…</main>}>
         <Routes>
           <Route path='/' Component={Welcome} />
-          <Route path='/about' Component={About} />
+          <Route path='/playground' Component={About} />
+          <Route path='/about' element={<AboutRedirect />} />
           <Route path='/archive' Component={Archive} />
           <Route path='/operator' Component={Operator} />
           <Route path='*' element={<Navigate to="/" replace />} />
