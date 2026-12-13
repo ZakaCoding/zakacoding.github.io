@@ -927,9 +927,14 @@ footer {
   display:flex;
   align-items:center;
   justify-content:space-between;
+  flex-wrap:wrap;
   gap:20px;
   font-size:10px;
   color:var(--muted);
+}
+.footer-legal {
+  flex-basis:100%;
+  font-size:inherit;
 }
 .lightbox {
   width:min(1100px,94vw);

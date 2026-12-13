@@ -203,7 +203,8 @@ export function HomePage() {
             <a href={LINKS.portfolio}>Portfolio</a>
           </nav>
         </div>
-        <p className="foot-small">Gallery objects from The Met Open Access (CC0). Product names and logos are trademarks of their owners.</p>
+        <p className="foot-small">© 2021–{new Date().getFullYear()} Zaka M. Noor. ZakaCoding™ and the Za{'</'} logo are trademarks of Zaka M. Noor.</p>
+        <p className="foot-small">Gallery objects from The Met Open Access (CC0). Other product names and logos are trademarks of their owners.</p>
       </footer>
       </div>
     </>
