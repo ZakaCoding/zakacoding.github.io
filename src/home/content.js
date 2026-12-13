@@ -17,16 +17,17 @@ export const LINKS = {
   work: '/portfolio/#/archive',
 };
 
+// The page talks about Zaka in the third person; only the memoji speaks as "I".
 export const STATEMENT = {
-  lead: "I'm Zaka, a software engineer in Jakarta.",
-  day: 'By day I lead an engineering team.',
-  night: 'At night I build my own tools under the name ZakaCoding.',
+  lead: 'Zaka is a software engineer in Jakarta.',
+  day: 'By day he leads an engineering team of eleven and stays hands-on in the code.',
+  night: 'At night he builds his own tools under the name ZakaCoding.',
 };
 
-// Click the memoji: each click gets the next line; the fifth points at the email.
+// Click the memoji: each click gets the next line; the fifth gives the email.
 export const BUBBLE = {
-  day: ['Hi. You caught me on the day shift.', "Yes, that's really me.", "I don't do much else, to be fair.", 'Okay, you win. One more.', "The email's right below me. Go on."],
-  night: ['Still up? Same.', "Yes, that's really me.", "I don't do much else, to be fair.", 'Okay, you win. One more.', "The email's right below me. Go on."],
+  day: ['Hi. You caught me on the day shift.', "Yes, that's really me.", "I don't do much else, to be fair.", 'Okay, you win. One more.', 'Fine. Write to hello@zakacoding.dev.'],
+  night: ['Still up? Same.', "Yes, that's really me.", "I don't do much else, to be fair.", 'Okay, you win. One more.', 'Fine. Write to hello@zakacoding.dev.'],
 };
 
 // Under the statement: why the page is light or dark right now.
@@ -38,28 +39,27 @@ export const SHIFT_NOTE = {
 export const FACTS = [
   { value: '2018', label: 'started informatics in Malang' },
   { value: '2021', label: 'first paid work as a developer' },
-  { value: '11', label: 'people on the team I lead' },
-  { value: '3', label: 'tools I build after hours' },
+  { value: '11', label: 'people on the team he leads' },
+  { value: '3', label: 'tools he builds after hours' },
 ];
 
-// `logo` stays empty until the owner sends each project's mark.
 export const PROJECTS = [
-  { id: 'design-studio', name: 'Design Studio', initial: 'DS', logo: null, href: 'https://design.zakacoding.dev', external: true,
+  { id: 'design-studio', name: 'Design Studio', href: 'https://design.zakacoding.dev', external: true,
     meta: 'design.zakacoding.dev · public since Nov 2026',
-    line: 'A hosted design platform on the open-source Penpot engine, with an MCP server so your own AI tools can work on the canvas.' },
-  { id: 'craft', name: 'Craft', initial: 'C', logo: null, href: '/work/craft/',
+    line: 'Built a hosted design platform on the open-source Penpot engine, with an MCP server, so people can bring their own AI tools onto the canvas.' },
+  { id: 'craft', name: 'Craft', href: '/work/craft/',
     meta: 'Inside Design Studio · Cloudflare Workers AI',
-    line: 'An AI design agent that proposes each change first and edits only after you approve. New designs arrive as native, editable layers.' },
-  { id: 'owa', name: 'OwA', initial: 'O', logo: null, href: '/work/owa/',
+    line: 'Built an AI design agent that proposes each change before it edits, so the designer keeps the final say.' },
+  { id: 'owa', name: 'OwA', href: '/work/owa/',
     meta: 'Open source · on PyPI',
-    line: 'A local-first coding agent built around Ollama. No cloud, no telemetry, no API keys: the model and your code stay on your machine.' },
-  { id: 'open-cmap', name: 'Open CMAP', initial: 'OC', logo: null, href: '/work/open-cmap/',
+    line: "Released a local-first coding agent for Ollama, so the model and the code never leave the developer's machine." },
+  { id: 'open-cmap', name: 'Open CMAP', href: '/work/open-cmap/',
     meta: 'Open source · final project',
-    line: 'Concept mapping for learners and teachers, with assessment of student maps. Laravel and GoJS, live at open-cmap.fly.dev.' },
+    line: 'Built concept mapping for learners and teachers, so a teacher can see how a student connects ideas.' },
   // Internal portal behind Cloudflare Access: shown, not linked.
-  { id: 'ckl-developers', name: 'CKL Developers', initial: 'CD', logo: null, href: null,
+  { id: 'ckl-developers', name: 'CKL Developers', href: null,
     meta: 'Internal · Next.js 16',
-    line: "My team's portal for 17 internal systems: live health, docs and releases. Built so a new teammate finds their way on day one." },
+    line: "Built his team's internal portal, so a new engineer can find every system, its status and its docs on day one." },
 ];
 
 export const STACK = [

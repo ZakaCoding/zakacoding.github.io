@@ -41,21 +41,9 @@ function useShift() {
   return [shift, toggle];
 }
 
-// The ZakaCoding name is set in the serif, the way a studio sets its wordmark.
-function Name({ word }) {
-  if (!word.startsWith('ZakaCoding')) return word;
-  return <><span className="name-serif">ZakaCoding</span>{word.slice('ZakaCoding'.length)}</>;
-}
-
 function Words({ text, start = 0 }) {
   return text.split(' ').map((word, index) => (
-    <span key={index} className="w" style={{ '--w': start + index }}><Name word={word} />{' '}</span>
-  ));
-}
-
-function Plain({ text }) {
-  return text.split(' ').map((word, index, all) => (
-    <span key={index}><Name word={word} />{index < all.length - 1 ? ' ' : ''}</span>
+    <span key={index} className="w" style={{ '--w': start + index }}>{word}{' '}</span>
   ));
 }
 
@@ -71,17 +59,6 @@ function ShiftToggle({ shift, onToggle }) {
       <span className="shift-label">{night ? 'Night shift' : 'Day shift'}</span>
       <span className="shift-track" aria-hidden="true"><span className="shift-knob" /></span>
     </button>
-  );
-}
-
-function LogoChip({ project }) {
-  return (
-    <span className="chip-name">
-      <span className="logo-chip" data-project={project.id} aria-hidden="true">
-        {project.logo ? <img src={project.logo} alt="" width="22" height="22" /> : project.initial}
-      </span>
-      <strong>{project.name}</strong>
-    </span>
   );
 }
 
@@ -105,22 +82,12 @@ function ProjectCard({ project, size }) {
   );
 }
 
-function Buttons() {
-  return (
-    <div className="actions">
-      <a className="btn btn-primary" href={LINKS.cv} download="Zaka-Noor-CV.pdf">Download my CV</a>
-      <a className="btn" href={LINKS.email}>hello@zakacoding.dev</a>
-    </div>
-  );
-}
-
 export function HomePage() {
   const [shift, toggleShift] = useShift();
   const [clock, setClock] = useState(jakartaClock);
   const night = shift === 'night';
   const awake = night ? STATEMENT.night : STATEMENT.day;
   const asleep = night ? STATEMENT.day : STATEMENT.night;
-  const facts = night ? [...FACTS].reverse() : FACTS;
   const leadWords = STATEMENT.lead.split(' ').length;
   const [ds, craft, owa, cmap, ckl] = PROJECTS;
 
@@ -155,24 +122,16 @@ export function HomePage() {
             <h1 className="statement" key={shift} data-enter style={{ '--i': 1 }}>
               <Words text={STATEMENT.lead} />
               <Words text={awake} start={leadWords} />
-              <span className="statement-asleep"><Plain text={asleep} /></span>
+              <span className="statement-asleep">{asleep}</span>
             </h1>
             <p className="hero-note" data-enter style={{ '--i': 2 }}>{SHIFT_NOTE[shift]}</p>
-            <div data-enter style={{ '--i': 3 }}><Buttons /></div>
-            <ul className="facts" data-enter style={{ '--i': 4 }}>
-              {facts.map((fact) => (
-                <li key={fact.value}><span className="fact-inner"><b>{fact.value}</b><span>{fact.label}</span></span></li>
-              ))}
-            </ul>
           </div>
         </section>
 
         <section id="projects" className="section" aria-labelledby="projects-title">
           <div className="text-col">
             <h2 id="projects-title">ZakaCoding projects</h2>
-            <p className="lede">
-              The five I&apos;d show you first: <LogoChip project={ds} />, its AI agent <LogoChip project={craft} />, <LogoChip project={owa} />, <LogoChip project={cmap} /> and <LogoChip project={ckl} />. The rest, from the logistics ERP to older freelance work, are in the portfolio.
-            </p>
+            <p className="lede">The five Zaka would show first. The rest, from a logistics ERP to older freelance work, are in the portfolio.</p>
           </div>
           <div className="wrap">
             <div className="cards cards-two">
@@ -190,10 +149,15 @@ export function HomePage() {
 
         <section id="github" className="section" aria-labelledby="github-title">
           <div className="text-col">
-            <h2 id="github-title">GitHub activity and stack</h2>
-            <p className="lede">Every square is a day on GitHub, pulled from my profile each time this site is built. Below it, the tools I reach for, sorted by how often.</p>
+            <h2 id="github-title">The work so far</h2>
+            <p className="lede">Four numbers, then a year of GitHub, pulled from his profile each time the site is built. Under it, the tools he uses most.</p>
           </div>
           <div className="wrap">
+            <ul className="facts">
+              {FACTS.map((fact) => (
+                <li key={fact.value}><b>{fact.value}</b><span>{fact.label}</span></li>
+              ))}
+            </ul>
             <GithubGraph />
             <dl className="stack">
               {STACK.map((row) => (
@@ -219,7 +183,9 @@ export function HomePage() {
           <div className="text-col">
             <h2 id="contact-title">Contact</h2>
             <p className="lede">For a job, a project, or a question about one of the tools above. Write in English or Bahasa Indonesia.</p>
-            <Buttons />
+            <p className="say-hi">
+              Email <a href={LINKS.email}>hello@zakacoding.dev</a> or message him on <a href={LINKS.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>. <a href={LINKS.cv} download="Zaka-Noor-CV.pdf">His CV</a> fits on one page.
+            </p>
           </div>
           <Gallery />
         </section>
