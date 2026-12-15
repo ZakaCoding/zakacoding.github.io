@@ -7,6 +7,7 @@ export const LINKS = {
   email: 'mailto:hello@zakacoding.dev',
   github: 'https://github.com/ZakaCoding',
   linkedin: 'https://www.linkedin.com/in/zakanoor',
+  logoMotion: '/logo-motion/',
   portfolio: '/portfolio/',
   playground: '/portfolio/#/playground',
   work: '/portfolio/#/archive',
@@ -14,9 +15,12 @@ export const LINKS = {
 
 // The page talks about Zaka in the third person; only the memoji speaks as "I".
 export const STATEMENT = {
-  lead: 'Zaka is a software engineer in Jakarta.',
-  day: 'By day he leads an engineering team of eleven and stays hands-on in the code.',
-  night: 'At night he builds his own tools under the name ZakaCoding.',
+  // No employer, title or team size, so the hero still holds after a job change;
+  // those facts live in FACTS and the CV. Rhythm after Mackenzie Child's
+  // "sometimes for the teams & companies I work with, sometimes for myself".
+  lead: "Zaka writes software in Jakarta. It's most of what he does.",
+  day: "By day it's for the teams and companies he works with.",
+  night: "At night it's for himself.",
 };
 
 export const PROJECTS = [
