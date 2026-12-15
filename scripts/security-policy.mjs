@@ -3,6 +3,8 @@ import { FONT_ORIGIN } from './fonts-config.mjs';
 
 const CF_INSIGHTS_SCRIPT = 'https://static.cloudflareinsights.com';
 const CF_INSIGHTS_REPORT = 'https://cloudflareinsights.com';
+// Turnstile (invisible) guards the sidebar chat's AI conversations (16 Dec 2026).
+const TURNSTILE = 'https://challenges.cloudflare.com';
 
 export function secureHtml(html, env = {}) {
   const apiOrigin = new URL(env.VITE_CHAT_API_URL || 'https://chat.zakacoding.dev').origin;
@@ -18,7 +20,7 @@ export function secureHtml(html, env = {}) {
   const policy = [
     "default-src 'self'",
     // Cloudflare Web Analytics injects its beacon at the edge (owner, 7 Dec 2026).
-    `script-src 'self' ${hashes.join(' ')} ${CF_INSIGHTS_SCRIPT}`.replace(/\s+/g, ' '),
+    `script-src 'self' ${hashes.join(' ')} ${CF_INSIGHTS_SCRIPT} ${TURNSTILE}`.replace(/\s+/g, ' '),
     "script-src-attr 'none'",
     // Framer Motion and the desk assign inline style properties, not scripts.
     "style-src 'self' 'unsafe-inline'",
@@ -27,6 +29,7 @@ export function secureHtml(html, env = {}) {
     // The home page's Timeless fonts come from R2 (scripts/fonts-config.mjs).
     `font-src 'self' data: ${FONT_ORIGIN}`,
     "media-src 'self'",
+    `frame-src 'self' ${TURNSTILE}`,
     `connect-src 'self' ${apiOrigin} ${socket.origin} ${CF_INSIGHTS_REPORT}`,
     "object-src 'none'",
     "base-uri 'none'",

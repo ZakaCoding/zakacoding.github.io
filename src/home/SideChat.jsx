@@ -1,9 +1,15 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useConversation } from '../hooks/useConversation';
-import { MAX_MESSAGE_LENGTH } from '../lib/conversation/types';
+import { getTurnstileToken, preloadTurnstile } from '../lib/turnstile';
 import { playMessageSound, primeChatSounds, readChatSoundEnabled, saveChatSoundEnabled } from '../lib/conversation/sounds';
 import memoji from '../assets/image/memoji-poster.webp';
+
+// A message to Zaka's AI is short, like an old tweet; the server holds the same
+// line (280, counted in characters, so an emoji is one). The count shows near it.
+const MAX_CHARS = 280;
+const COUNT_FROM = 40;
+const charCount = (text) => Array.from(text).length;
 
 // The sidebar chat: a message thread in the manner of a phone's messages app.
 // Zaka's AI answers first (the conversation is created with ai: true) and Zaka
@@ -44,8 +50,9 @@ function Typing({ label }) {
 }
 
 export function SideChat({ active, onBack }) {
-  const chat = useConversation({ ai: true, opening: [] });
+  const chat = useConversation({ ai: true, opening: [], verify: getTurnstileToken });
   const [draft, setDraft] = useState('');
+  const left = MAX_CHARS - charCount(draft.trim());
   const [sound, setSound] = useState(readChatSoundEnabled);
   // The greeting types itself in the first time the chat opens.
   const [shown, setShown] = useState(() => (reducedMotion() ? OPENING.length : 0));
@@ -101,7 +108,7 @@ export function SideChat({ active, onBack }) {
   const send = async (event) => {
     event?.preventDefault();
     const body = draft.trim();
-    if (!body || body.length > MAX_MESSAGE_LENGTH || chat.isStarting || chat.isSending) return;
+    if (!body || charCount(body) > MAX_CHARS || chat.isStarting || chat.isSending) return;
     primeChatSounds();
     setDraft('');
     if (!chat.session) await chat.startConversation();
@@ -176,14 +183,21 @@ export function SideChat({ active, onBack }) {
           ref={inputRef}
           rows="1"
           value={draft}
-          maxLength={MAX_MESSAGE_LENGTH}
+          maxLength={1000}
           placeholder="Message"
           aria-label="Message"
+          aria-describedby={left <= COUNT_FROM ? 'side-chat-count' : undefined}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={onKeyDown}
-          onFocus={primeChatSounds}
+          onFocus={() => { primeChatSounds(); preloadTurnstile(); }}
         />
-        <button type="submit" className={draft.trim() ? 'is-ready' : ''} disabled={!draft.trim() || chat.isStarting}>
+        {left <= COUNT_FROM && (
+          <span id="side-chat-count" className={`side-chat-count${left < 0 ? ' is-over' : ''}`} aria-live="polite">
+            {left}
+            <span className="sr-only"> characters left</span>
+          </span>
+        )}
+        <button type="submit" className={draft.trim() && left >= 0 ? 'is-ready' : ''} disabled={!draft.trim() || left < 0 || chat.isStarting}>
           <ArrowUp />
           <span className="sr-only">Send</span>
         </button>
