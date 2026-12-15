@@ -59,6 +59,7 @@ export default function Operator() {
           notice={chat.notice}
           onBack={chat.showInbox}
           onSend={chat.sendMessage}
+          onSetAiPaused={chat.setAiPaused}
           onTyping={chat.whisperTyping}
           selectedId={chat.selectedId}
         />

@@ -69,6 +69,10 @@ export const normalizeOperatorConversation = (conversation) => {
     lastMessageAt: conversation.last_message_at || lastMessage?.created_at || conversation.updated_at || null,
     lastMessage,
     unreadCount: Number(conversation.unread_count || 0),
+    // Zaka's AI (home sidebar conversations only): on, paused by Zaka, or off.
+    aiEnabled: conversation.ai_enabled === true,
+    aiActive: conversation.ai_active === true,
+    aiPausedAt: conversation.ai_paused_at || null,
     messages,
   };
 };
@@ -124,4 +128,16 @@ export const sendOperatorMessage = async ({ id, token, body, clientMessageId }) 
   const message = normalizeMessage(data);
   if (!message) throw new OperatorApiError('Message response is invalid.');
   return message;
+};
+
+// Pause Zaka's AI in one conversation (take over) or let it answer again.
+export const updateOperatorConversationAi = async ({ id, token, paused }) => {
+  const data = unwrapData(await request(`/api/operator/conversations/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    token,
+    body: JSON.stringify({ ai_paused: paused }),
+  }));
+  const conversation = normalizeOperatorConversation(data);
+  if (!conversation) throw new OperatorApiError('Conversation response is invalid.');
+  return conversation;
 };

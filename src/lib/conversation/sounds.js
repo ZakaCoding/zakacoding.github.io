@@ -64,3 +64,59 @@ export const playChatSound = (sound) => {
     playTone({ frequency: 660, endFrequency: 850, duration: 0.14, type: 'sine', volume: 0.035 });
   }
 };
+
+// The home sidebar's chat sounds, synthesised so no audio file ships: a short
+// airy swoosh when a message leaves, and a soft two-note bell when one arrives.
+const noiseBuffer = (context) => {
+  const length = Math.floor(context.sampleRate * 0.3);
+  const buffer = context.createBuffer(1, length, context.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1;
+  return buffer;
+};
+
+const playSwoosh = (context) => {
+  const now = context.currentTime;
+  const source = context.createBufferSource();
+  source.buffer = noiseBuffer(context);
+  const filter = context.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.value = 1.4;
+  filter.frequency.setValueAtTime(700, now);
+  filter.frequency.exponentialRampToValueAtTime(4200, now + 0.2);
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.09, now + 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+  source.connect(filter).connect(gain).connect(context.destination);
+  source.start(now);
+  source.stop(now + 0.3);
+};
+
+const playBell = (context, frequency, start, volume) => {
+  // A sine with a quiet octave above it reads as a bell; both fade out.
+  [[frequency, volume], [frequency * 2.01, volume * 0.18]].forEach(([pitch, level]) => {
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(pitch, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(level, start + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.42);
+    oscillator.connect(gain).connect(context.destination);
+    oscillator.start(start);
+    oscillator.stop(start + 0.45);
+  });
+};
+
+export const playMessageSound = (sound) => {
+  if (!readChatSoundEnabled()) return;
+  const context = getAudioContext();
+  if (!context || context.state !== 'running') return;
+  if (sound === 'send') playSwoosh(context);
+  if (sound === 'receive') {
+    const now = context.currentTime;
+    playBell(context, 1046.5, now, 0.05); // C6
+    playBell(context, 1568, now + 0.09, 0.045); // G6
+  }
+};

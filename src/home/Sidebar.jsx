@@ -10,6 +10,12 @@ const loadLeafShadow = () => import('../vendor/knowns-ui/leaf-shadow/leaf-shadow
 const preloadLeafShadow = () => { loadLeafShadow().catch(() => { /* retried on open */ }); };
 const LeafShadow = lazy(() => loadLeafShadow().then((module) => ({ default: module.LeafShadow })));
 
+// The chat (and the realtime client under it) loads only when someone heads
+// for "say hi": on hover or focus of the link, or at the latest on the click.
+const loadSideChat = () => import('./SideChat');
+const preloadSideChat = () => { loadSideChat().catch(() => { /* retried on open */ }); };
+const SideChat = lazy(() => loadSideChat().then((module) => ({ default: module.SideChat })));
+
 // A grass module that cannot load (offline, blocked) must not take the page
 // down with it: the box keeps its fallback colour instead.
 class GrassBoundary extends Component {
@@ -51,6 +57,11 @@ export function Sidebar({ shift }) {
   const [settled, setSettled] = useState(true);
   const timer = useRef(0);
   const running = useRef(null);
+  // 'note' is the default panel; 'chat' swaps it for the conversation. The
+  // chat stays mounted once opened, so going back and forth keeps the thread.
+  const [view, setView] = useState('note');
+  const [chatMounted, setChatMounted] = useState(false);
+  const openChat = () => { setChatMounted(true); setView('chat'); };
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -109,12 +120,24 @@ export function Sidebar({ shift }) {
       </button>
       <div className="side-panel" id="side-panel" hidden={!open}>
         {/* Set like Deena Dhayalan's holding page: one sans line with a serif word, a grey line under it. */}
-        <div className="side-note">
+        <div className="side-note" hidden={view !== 'note'}>
           <p>Nothing on here. <span className="side-serif">LOL</span></p>
-          <p className="side-aside">Meanwhile, read my <a href={LINKS.cv} download="Zaka-Noor-CV.pdf">résumé</a> :)</p>
+          <p className="side-aside">
+            Meanwhile, read my <a href={LINKS.cv} download="Zaka-Noor-CV.pdf">résumé</a> :){' '}
+            Or just <button type="button" className="side-say-hi" onClick={openChat} onPointerEnter={preloadSideChat} onFocus={preloadSideChat}>say hi</button>.
+          </p>
         </div>
+        {chatMounted && (
+          <div className="side-chat-wrap" hidden={view !== 'chat'}>
+            <GrassBoundary>
+              <Suspense fallback={<p className="side-chat-loading">Opening the chat…</p>}>
+                <SideChat active={open && view === 'chat'} onBack={() => setView('note')} />
+              </Suspense>
+            </GrassBoundary>
+          </div>
+        )}
         {/* Sunlight through leaves by day; a darker, calmer canopy on the night shift. */}
-        <div className={`side-grass${shift === 'night' ? ' dark' : ''}`}>
+        <div className={`side-grass${shift === 'night' ? ' dark' : ''}${view === 'chat' ? ' is-compact' : ''}`}>
           {grass && (
             <GrassBoundary>
               <Suspense fallback={null}>

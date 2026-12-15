@@ -34,8 +34,8 @@ const request = async (path, { token, ...options } = {}) => {
   return payload;
 };
 
-export const createConversation = async () => {
-  const data = (await request('/api/conversations', { method: 'POST' }))?.data;
+export const createConversation = async ({ ai = false } = {}) => {
+  const data = (await request('/api/conversations', { method: 'POST', ...(ai ? { body: JSON.stringify({ ai: true }) } : {}) }))?.data;
   if (!data?.id || !data?.token) throw new ConversationApiError('invalid-response');
 
   return { id: String(data.id), token: String(data.token) };
@@ -50,6 +50,7 @@ export const loadConversation = async ({ id, token }) => {
     status: data.status || 'open',
     messages: data.messages.map(normalizeMessage).filter(Boolean),
     contactEmail: data.contact_email || '',
+    aiActive: data.ai_active === true,
   };
 };
 

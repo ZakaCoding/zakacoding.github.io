@@ -21,7 +21,12 @@ export const subscribeToConversation = ({ conversationId, token, onMessage, onSt
     });
 
     channel.listenForWhisper('typing', (payload) => {
-      if (onTyping && payload?.sender === 'operator') onTyping(payload.typing !== false);
+      if (onTyping && payload?.sender === 'operator') onTyping(payload.typing !== false, 'operator');
+    });
+
+    // GenerateAiReply broadcasts while Zaka's AI writes a reply.
+    channel.listen('.assistant.typing', (payload) => {
+      if (onTyping) onTyping(payload?.typing !== false, 'assistant');
     });
 
     const connection = echo.connector?.pusher?.connection;
