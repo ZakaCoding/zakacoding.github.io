@@ -12,7 +12,7 @@ function fontsFromR2() {
     apply: 'build',
     enforce: 'pre',
     transform(code, id) {
-      if (id.split('?')[0].endsWith('/src/home/home.css')) return code.replaceAll(FONT_DEV_PATH, FONT_URL);
+      if (/\/(src\/home\/home|logo-motion\/motion)\.css$/.test(id.split('?')[0])) return code.replaceAll(FONT_DEV_PATH, FONT_URL);
       return null;
     },
     transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll(FONT_DEV_PATH, FONT_URL) },
@@ -32,7 +32,7 @@ export default defineConfig(({ mode }) => {
   base: '/',
   plugins: [fontsFromR2(), react()],
   build: {
-    rollupOptions: { input: { home: 'index.html', portfolio: 'portfolio/index.html', operator: 'operator/index.html' } },
+    rollupOptions: { input: { home: 'index.html', portfolio: 'portfolio/index.html', operator: 'operator/index.html', logoMotion: 'logo-motion/index.html' } },
   },
   server: {
     proxy: {
