@@ -1,6 +1,6 @@
 # ZakaCoding — Zaka Noor
 
-> Zaka is a software engineer in Jakarta. By day he leads an engineering team of eleven and stays hands-on in the code. At night he builds his own tools under the name ZakaCoding.
+> Zaka writes software in Jakarta. It's most of what he does. By day it's for the teams and companies he works with. At night it's for himself.
 
 Personal site of Zaka Noor (ZakaCoding), a software engineer in Jakarta (GMT+7). The full portfolio is at https://zakacoding.dev/portfolio/.
 
