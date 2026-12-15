@@ -8,7 +8,7 @@ const isInvalidSessionError = (error) => error instanceof ConversationApiError &
 
 // `ai`: the conversation is created with Zaka's AI as first responder (home
 // sidebar only). `opening`: the local greeting shown until the host replies.
-export const useConversation = ({ ai = false, opening = INITIAL_MESSAGES } = {}) => {
+export const useConversation = ({ ai = false, opening = INITIAL_MESSAGES, verify = null } = {}) => {
   const [session, setSession] = useState(null);
   const [phase, setPhase] = useState('restoring');
   const [remoteMessages, setRemoteMessages] = useState([]);
@@ -137,7 +137,8 @@ export const useConversation = ({ ai = false, opening = INITIAL_MESSAGES } = {})
     const generation = ++generationRef.current;
     setNotice(''); setRealtimeStatus('connecting'); setPhase('starting');
     try {
-      const next = await createConversation({ ai });
+      const turnstile = ai && verify ? await verify().catch(() => null) : null;
+      const next = await createConversation({ ai, turnstile });
       if (generation !== generationRef.current) return;
       saveConversationSession(next);
       sessionRef.current = next;
@@ -151,7 +152,7 @@ export const useConversation = ({ ai = false, opening = INITIAL_MESSAGES } = {})
     } finally {
       if (generation === generationRef.current) sendingRef.current = false;
     }
-  }, [ai, loadStoredConversation]);
+  }, [ai, loadStoredConversation, verify]);
 
   const sendMessage = useCallback(async (body, retry = null) => {
     const cleanBody = body.trim();

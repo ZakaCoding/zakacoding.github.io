@@ -346,6 +346,11 @@ button.msg-status { cursor: pointer; color: #c0392b; }
 .side-chat-compose button.is-ready { transform: scale(1); opacity: 1; }
 .side-chat-compose button:active { transform: scale(0.88); }
 .side-chat-compose svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.side-chat-count {
+  flex: none; align-self: flex-end; padding: 0 2px; font-size: 12px; line-height: 28px; font-variant-numeric: tabular-nums; color: var(--muted);
+}
+.side-chat-count.is-over { color: #d4331f; }
+:root[data-shift='night'] .side-chat-count.is-over { color: #ff7a66; }
 .side-chat-fine { margin: 6px 14px 0; font-size: 10.5px; line-height: 1.3; text-align: center; text-wrap: balance; color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) {
