@@ -67,3 +67,13 @@ Dependabot reported 12 open alerts against the lockfile; all are resolved and `n
 | `glob` (dev) | 1 moderate: absolute `ignore` bypassed when the root contains braces; no fix below 14.0.6 | removed from the tree: `gh-pages` 6.1.1 → **6.3.0** (globby 11, no glob) and ESLint 8 → **9.39.5** (flat-cache 4, no rimraf) |
 
 ESLint moved to a flat config (`eslint.config.js`) with the same rule sets as the old `.eslintrc.cjs`. ESLint 9 is past its support window; it stays because `eslint-plugin-react` 7.37.5 supports ESLint up to 9, and it has no known advisory. A clean `npm ci` succeeds without force or legacy peer options. Lint, the production build, all Node tests and the generated CSP (unchanged) pass, and the home page, portfolio routes and redirects, and the operator page render in Chromium.
+
+## Update — 2026-12-16: Zaka Desk session cookie
+
+Finding 5 kept operator tokens in memory only, which signed Zaka out of the Desk on every refresh, app restart or eight hours. The Desk now signs in with a cookie, and the property the October fix was after still holds: page scripts never see an operator credential.
+
+- **Cookie.** `POST /api/operator/auth/login` with `cookie: true` creates the Sanctum token and returns it only in `__Host-zc_desk`: HttpOnly, Secure, SameSite=Strict, Path=/, no Domain (chat.zakacoding.dev only). The response body has no token. zakacoding.dev and chat.zakacoding.dev are one site, so the Desk's `credentials: 'include'` fetches send it; other sites' requests do not.
+- **Cross-site requests.** A cookie request to `/api/operator/*` must carry `X-Requested-With: XMLHttpRequest` (a non-simple header, so the browser preflights it and CORS admits only the listed origins) and an `Origin` from `cors.allowed_origins`; otherwise 403. CORS now allows credentials; its origins remain an explicit list.
+- **Lifetime.** 30 days (`OPERATOR_SESSION_DAYS`), sliding: `GET /auth/me` on Desk start pushes the token's expiry and the cookie forward (at most hourly). Logout revokes the token and clears the cookie. Bearer sign-in for other clients is unchanged.
+- **Realtime and push.** Reverb channel auth and operator push subscriptions use the same cookie.
+- **Limits.** Code running in the Desk page can still make authenticated requests while it runs (as with any session); it cannot read or carry the token elsewhere. Safari's cap on cookies from third-party IPs does not apply: both hosts resolve to the same Cloudflare addresses.

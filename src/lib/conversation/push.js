@@ -5,10 +5,17 @@ export const pushSupport = () => {
   return Notification.permission;
 };
 
-const pushRequest = async (path, token, options = {}) => {
+// A visitor authenticates with the conversation's bearer token; the Desk with
+// its HttpOnly session cookie (and the header that proves the request is its own).
+const pushRequest = async (path, token, options = {}, operator = false) => {
   const response = await fetch(`${API_URL}${path}`, {
     ...options, signal: AbortSignal.timeout(15000),
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    ...(operator ? { credentials: 'include' } : {}),
+    headers: {
+      Accept: 'application/json', 'Content-Type': 'application/json',
+      ...(operator ? { 'X-Requested-With': 'XMLHttpRequest' } : {}),
+      ...(token && !operator ? { Authorization: `Bearer ${token}` } : {}),
+    },
   });
   if (!response.ok) throw new Error(path === '/api/push/config' && (response.status === 503 || response.status === 404)
     ? 'Push notifications are not configured on the server yet. You can still leave a message.'
@@ -45,7 +52,7 @@ export const syncPushSubscription = async (session, operator = false, requestPer
   }
   if (!subscription && !requestPermission) return 'default';
   subscription ||= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-  const { data } = await pushRequest(subscriptionPath(session, operator), session.token, { method: 'POST', body: JSON.stringify(subscription.toJSON()) });
+  const { data } = await pushRequest(subscriptionPath(session, operator), session.token, { method: 'POST', body: JSON.stringify(subscription.toJSON()) }, operator);
   return { state: 'enabled', id: data.id };
 };
 
@@ -53,8 +60,8 @@ export const disablePushSubscription = async (session, operator = false) => {
   if (pushSupport() === 'unsupported') return;
   const registration = await navigator.serviceWorker.getRegistration('/');
   const subscription = await registration?.pushManager.getSubscription();
-  if (subscription) await pushRequest(subscriptionPath(session, operator), session.token, { method: 'DELETE', body: JSON.stringify({ endpoint: subscription.endpoint }) });
+  if (subscription) await pushRequest(subscriptionPath(session, operator), session.token, { method: 'DELETE', body: JSON.stringify({ endpoint: subscription.endpoint }) }, operator);
   // One browser subscription can serve the operator and a visitor; remove only this recipient on the server.
 };
 
-export const testPushSubscription = (session, id, operator = false) => pushRequest(`${subscriptionPath(session, operator)}/${id}/test`, session.token, { method: 'POST' });
+export const testPushSubscription = (session, id, operator = false) => pushRequest(`${subscriptionPath(session, operator)}/${id}/test`, session.token, { method: 'POST' }, operator);
