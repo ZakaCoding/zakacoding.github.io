@@ -13,12 +13,7 @@ import {
 } from '../lib/operator/api';
 import { usePushNotifications } from './usePushNotifications';
 import { subscribeToOperatorConversations } from '../lib/operator/realtime';
-import {
-  clearOperatorSession,
-  getOperatorDeviceName,
-  readOperatorSession,
-  saveOperatorSession,
-} from '../lib/operator/storage';
+import { clearOperatorSession, getOperatorDeviceName } from '../lib/operator/storage';
 
 const POLL_INTERVAL = 15000;
 const makeTemporaryId = () => `operator-temp-${crypto.randomUUID?.() || Date.now()}`;
@@ -29,6 +24,8 @@ const sortConversations = (conversations) => [...conversations].sort((left, righ
 ));
 
 export const useOperatorChat = () => {
+  // Signed in: { operator, expiresAt }. The credential itself is an HttpOnly
+  // cookie on chat.zakacoding.dev that this code never sees.
   const [session, setSession] = useState(null);
   const [phase, setPhase] = useState('checking');
   const [operator, setOperator] = useState(null);
@@ -79,22 +76,10 @@ export const useOperatorChat = () => {
     setNotice(error?.message || fallback);
   }, [expireSession]);
 
-  useEffect(() => {
-    if (!session?.expiresAt) return undefined;
-    const timer = window.setTimeout(() => {
-      // Revoke the issued token when reachable; local expiry must also work offline.
-      if (session.token) logoutOperator(session.token).catch(() => {});
-      expireSession();
-      setNotice('Your operator session has expired. Sign in again.');
-    }, Math.max(0, Date.parse(session.expiresAt) - Date.now()));
-    return () => window.clearTimeout(timer);
-  }, [expireSession, session?.expiresAt, session?.token]);
-
-  const refreshInbox = useCallback(async ({ quiet = false, token = session?.token } = {}) => {
-    if (!token) return;
+  const refreshInbox = useCallback(async ({ quiet = false } = {}) => {
     if (!quiet) setIsLoadingInbox(true);
     try {
-      const result = await loadOperatorConversations({ token });
+      const result = await loadOperatorConversations();
       setConversations(sortConversations(result.conversations.map((conversation) => ({
         ...conversation,
         unreadCount: unreadCountsRef.current.get(conversation.id) ?? conversation.unreadCount,
@@ -105,10 +90,10 @@ export const useOperatorChat = () => {
     } finally {
       if (!quiet) setIsLoadingInbox(false);
     }
-  }, [handleApiError, session?.token]);
+  }, [handleApiError]);
 
   const openConversation = useCallback(async (conversationId) => {
-    if (!session?.token) return;
+    if (!session) return;
     const requestId = ++openRequestRef.current;
     unreadCountsRef.current.delete(String(conversationId));
     setConversations((current) => current.map((conversation) => (
@@ -121,21 +106,21 @@ export const useOperatorChat = () => {
     setIsLoadingThread(true);
     setNotice('');
     try {
-      const conversation = await loadOperatorConversation({ id: conversationId, token: session.token });
+      const conversation = await loadOperatorConversation({ id: conversationId });
       if (openRequestRef.current === requestId) setSelectedConversation(conversation);
     } catch (error) {
       if (openRequestRef.current === requestId) handleApiError(error, 'Conversation could not be loaded.');
     } finally {
       if (openRequestRef.current === requestId) setIsLoadingThread(false);
     }
-  }, [handleApiError, session?.token]);
+  }, [handleApiError, session]);
 
-  const reconcileSelectedConversation = useCallback(async (token = session?.token) => {
+  const reconcileSelectedConversation = useCallback(async () => {
     const conversationId = selectedIdRef.current;
-    if (!token || !conversationId) return;
+    if (!conversationId) return;
 
     try {
-      const conversation = await loadOperatorConversation({ id: conversationId, token });
+      const conversation = await loadOperatorConversation({ id: conversationId });
       if (selectedIdRef.current !== conversationId) return;
       setSelectedConversation((current) => ({
         ...conversation,
@@ -144,33 +129,35 @@ export const useOperatorChat = () => {
     } catch (error) {
       handleApiError(error, 'Conversation could not be reconciled.');
     }
-  }, [handleApiError, session?.token]);
+  }, [handleApiError]);
 
   useEffect(() => {
     if (didBootstrapRef.current) return;
     didBootstrapRef.current = true;
 
-    const storedSession = readOperatorSession();
-    if (!storedSession) {
-      setPhase('login');
-      return;
-    }
-
-    setSession(storedSession);
-    loadOperatorIdentity(storedSession.token)
+    // The session cookie, if there is one, answers for itself.
+    loadOperatorIdentity()
       .then((identity) => {
-        setOperator(identity || storedSession.operator);
+        setSession({ operator: identity, expiresAt: identity?.device?.expires_at || null });
+        setOperator(identity);
         setPhase('ready');
-        return refreshInbox({ token: storedSession.token });
+        return refreshInbox();
       })
-      .catch((error) => handleApiError(error, 'Operator session could not be restored.'));
-  }, [handleApiError, refreshInbox]);
+      .catch((error) => {
+        if (error instanceof OperatorApiError && (error.status === 401 || error.status === 403)) {
+          setPhase('login');
+          return;
+        }
+        setPhase('login');
+        setNotice(error?.message || 'Operator session could not be restored.');
+      });
+  }, [refreshInbox]);
 
   useEffect(() => {
-    if (phase !== 'ready' || !session?.token) return undefined;
+    if (phase !== 'ready' || !session) return undefined;
     const interval = window.setInterval(() => refreshInbox({ quiet: true }), POLL_INTERVAL);
     return () => window.clearInterval(interval);
-  }, [phase, refreshInbox, session?.token]);
+  }, [phase, refreshInbox, session]);
 
   const conversationIds = useMemo(
     () => conversations.map((conversation) => conversation.id).sort().join(','),
@@ -178,15 +165,14 @@ export const useOperatorChat = () => {
   );
 
   useEffect(() => {
-    if (phase !== 'ready' || !session?.token) return undefined;
+    if (phase !== 'ready' || !session) return undefined;
     const ids = conversationIds ? conversationIds.split(',') : [];
     const realtime = subscribeToOperatorConversations({
       conversationIds: ids,
-      token: session.token,
       onStatus: setRealtimeStatus,
       onReconnect: () => {
         refreshInbox({ quiet: true });
-        reconcileSelectedConversation(session.token);
+        reconcileSelectedConversation();
       },
       onInboxEvent: (message) => {
         const incomingConversationId = String(message?.conversation_id || '');
@@ -232,18 +218,17 @@ export const useOperatorChat = () => {
     });
     realtimeRef.current = realtime;
     return () => realtime.disconnect();
-  }, [conversationIds, phase, reconcileSelectedConversation, refreshInbox, session?.token]);
+  }, [conversationIds, phase, reconcileSelectedConversation, refreshInbox, session]);
 
   const login = useCallback(async ({ email, password }) => {
     setPhase('authenticating');
     setNotice('');
     try {
       const auth = await loginOperator({ email, password, deviceName: getOperatorDeviceName() });
-      const nextSession = saveOperatorSession(auth);
-      setSession(nextSession);
+      setSession({ operator: auth.operator, expiresAt: auth.expiresAt });
       setOperator(auth.operator);
       setPhase('ready');
-      await refreshInbox({ token: auth.token });
+      await refreshInbox();
     } catch (error) {
       setPhase('login');
       setNotice(error?.message || 'Sign in failed.');
@@ -251,21 +236,19 @@ export const useOperatorChat = () => {
   }, [refreshInbox]);
 
   const logout = useCallback(async () => {
-    const token = session?.token;
     expireSession();
     setNotice('');
-    if (token) {
-      try {
-        await logoutOperator(token);
-      } catch {
-        // Local logout is still complete when the network is unavailable.
-      }
+    try {
+      // Revokes the session on the server and clears its cookie.
+      await logoutOperator();
+    } catch {
+      // Local logout is still complete when the network is unavailable.
     }
-  }, [expireSession, session?.token]);
+  }, [expireSession]);
 
   const sendMessage = useCallback(async (body) => {
     const cleanBody = body.trim();
-    if (!session?.token || !selectedId || !cleanBody || cleanBody.length > MAX_MESSAGE_LENGTH || isSending) return false;
+    if (!session || !selectedId || !cleanBody || cleanBody.length > MAX_MESSAGE_LENGTH || isSending) return false;
 
     const temporaryMessage = {
       id: makeTemporaryId(),
@@ -282,7 +265,7 @@ export const useOperatorChat = () => {
       : current);
 
     try {
-      const message = await sendOperatorMessage({ id: selectedId, token: session.token, body: cleanBody });
+      const message = await sendOperatorMessage({ id: selectedId, body: cleanBody });
       setSelectedConversation((current) => current
         ? {
           ...current,
@@ -316,12 +299,12 @@ export const useOperatorChat = () => {
     } finally {
       setIsSending(false);
     }
-  }, [handleApiError, isSending, operator?.name, selectedId, session?.token]);
+  }, [handleApiError, isSending, operator?.name, selectedId, session]);
 
   const setAiPaused = useCallback(async (paused) => {
-    if (!session?.token || !selectedId) return false;
+    if (!session || !selectedId) return false;
     try {
-      const updated = await updateOperatorConversationAi({ id: selectedId, token: session.token, paused });
+      const updated = await updateOperatorConversationAi({ id: selectedId, paused });
       setSelectedConversation((current) => (current?.id === updated.id
         ? { ...current, aiEnabled: updated.aiEnabled, aiActive: updated.aiActive, aiPausedAt: updated.aiPausedAt }
         : current));
@@ -330,7 +313,7 @@ export const useOperatorChat = () => {
       handleApiError(error, paused ? 'Could not pause the AI.' : 'Could not hand the chat back to the AI.');
       return false;
     }
-  }, [handleApiError, selectedId, session?.token]);
+  }, [handleApiError, selectedId, session]);
 
   return {
     conversations,

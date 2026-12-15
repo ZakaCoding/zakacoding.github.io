@@ -24,7 +24,7 @@ Vite prints the local URL. The portfolio pages work without a backend. The conve
 
 The React pages use hash routing so shared links work on GitHub Pages. The `/work/` pages are generated as standalone HTML by `scripts/build-project-pages.mjs`. Run `npm run build` followed by `npm run preview` to view those pages locally.
 
-Chat credentials live only in the open document's memory. Visitor conversations survive navigation between hash routes; refreshing or closing the page loses access to that visitor session. Desk refresh requires sign-in, and its local session lasts at most eight hours or the earlier backend expiry. This does not change the backend token lifetime. Drafts and failed-message outboxes remain in browser storage without bearer credentials.
+Visitor chat credentials live only in the open document's memory. Visitor conversations survive navigation between hash routes; refreshing or closing the page loses access to that visitor session. Zaka Desk signs in with an HttpOnly, Secure, SameSite=Strict `__Host-` cookie set by the chat backend, so no operator token is ever readable by page scripts; the session survives refreshes and app restarts, lasts 30 days, and slides forward each time the Desk opens. Cookie requests must carry `X-Requested-With: XMLHttpRequest` from an allowed origin. Drafts and failed-message outboxes remain in browser storage without bearer credentials.
 
 The production CSS requires Chrome 111+, Safari 16.4+, or Firefox 128+, following [Tailwind 4's browser support](https://tailwindcss.com/docs/upgrade-guide).
 

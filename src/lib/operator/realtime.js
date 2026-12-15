@@ -1,7 +1,7 @@
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 
-import { API_URL } from '../conversation/api';
+import { authorizeOperatorChannel } from './api';
 import { normalizeMessage } from '../conversation/types';
 
 const appKey = import.meta.env.VITE_REVERB_APP_KEY;
@@ -12,7 +12,6 @@ const inboxChannelName = import.meta.env.VITE_OPERATOR_REVERB_CHANNEL || 'operat
 
 export const subscribeToOperatorConversations = ({
   conversationIds,
-  token,
   onMessage,
   onInboxEvent,
   onStatus,
@@ -37,13 +36,8 @@ export const subscribeToOperatorConversations = ({
       wssPort: port,
       forceTLS: scheme === 'https',
       enabledTransports: ['ws', 'wss'],
-      authEndpoint: `${API_URL}/api/operator/broadcasting/auth`,
-      auth: {
-        headers: {
-          Accept: 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-      },
+      // Channel auth rides on the Desk's session cookie.
+      channelAuthorization: { customHandler: authorizeOperatorChannel },
     });
 
     const inboxChannel = echo.private(inboxChannelName);
