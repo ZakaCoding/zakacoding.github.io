@@ -122,8 +122,8 @@ export function Sidebar({ shift }) {
         {/* Set like Deena Dhayalan's holding page: one sans line with a serif word, a grey line under it. */}
         <div className="side-note" hidden={view !== 'note'}>
           <p>Nothing on here. <span className="side-serif">LOL</span></p>
-          <p className="side-aside">
-            Meanwhile, read my <a href={LINKS.cv} download="Zaka-Noor-CV.pdf">résumé</a> :){' '}
+          <p className="side-aside">Meanwhile, read my <a href={LINKS.cv} download="Zaka-Noor-CV.pdf">résumé</a> :)</p>
+          <p className="side-aside side-aside-next">
             Or just <button type="button" className="side-say-hi" onClick={openChat} onPointerEnter={preloadSideChat} onFocus={preloadSideChat}>say hi</button>.
           </p>
         </div>
