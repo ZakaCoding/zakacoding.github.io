@@ -489,6 +489,8 @@ h1, h2, h3, p { margin: 0; }
 .foot nav { display: flex; gap: 24px; }
 .foot nav a { color: var(--ink); font-weight: 500; font-size: 13px; }
 .foot-small { margin-top: 6px; font-size: 12px; color: var(--muted); }
+.foot-small a { color: inherit; text-decoration: underline dotted 1px; text-decoration-color: var(--faint); text-underline-offset: 3px; transition: text-decoration-color 0.2s ease; }
+.foot-small a:hover { color: var(--ink); text-decoration-style: solid; text-decoration-color: currentColor; }
 
 /* ---------- Smaller screens ---------- */
 @container sheet (max-width: 1100px) {

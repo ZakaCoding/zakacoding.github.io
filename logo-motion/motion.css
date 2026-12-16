@@ -1,0 +1,119 @@
+/* The Za</ logo in motion: v1–v3 from design/logo-motion/ on one page.
+   Fonts: public/home/fonts in dev, R2 in builds (fontsFromR2 in vite.config.js). */
+@font-face { font-family: 'Timeless Sans'; src: url('/home/fonts/TimelessSans-SansRegular.woff2') format('woff2'); font-weight: 300 449; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Timeless Sans'; src: url('/home/fonts/TimelessSans-SansMedium.woff2') format('woff2'); font-weight: 450 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Timeless Serif'; src: url('/home/fonts/TimelessSerif-Regular.woff2') format('woff2'); font-weight: 300 900; font-style: normal; font-display: swap; }
+
+:root {
+  color-scheme: light;
+  --bg: #fcfcfc;
+  --ink: #111111;
+  --muted: #6e6e6e;
+  --line: #e3e3e3;
+  --card: #ffffff;
+  --wrap: 932px;
+  --gutter: 24px;
+  --font: 'Timeless Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --serif: 'Timeless Serif', Georgia, 'Times New Roman', serif;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-swap: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--font); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+sup { font-size: 0.62em; line-height: 0; vertical-align: 0.5em; margin-left: 0.04em; }
+.intro h1 sup { font-size: 0.34em; vertical-align: 1.6em; }
+
+.top, main, .foot { width: min(var(--wrap), 100% - var(--gutter) * 2); margin: 0 auto; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 24px 0; }
+.back { text-decoration: none; font-weight: 500; font-size: 14px; }
+.back:hover { text-decoration: underline; text-underline-offset: 3px; }
+.controls { display: flex; gap: 6px; }
+.controls button { font: 500 13px/1 var(--font); color: var(--ink); padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); cursor: pointer; }
+.controls button:hover { border-color: var(--ink); }
+.controls button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+
+.intro { max-width: 616px; padding: 56px 0 40px; }
+.intro h1 { font: 400 clamp(32px, 5vw, 44px)/1.15 var(--serif); letter-spacing: -0.01em; margin: 0 0 16px; }
+.intro p { margin: 0; color: var(--muted); }
+
+.studies { list-style: none; margin: 0; padding: 0 0 64px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px 24px; }
+.study[data-version='v2'] { grid-column: 1 / -1; }
+.stage { display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--card); cursor: pointer; }
+.study[data-version='v2'] .stage { aspect-ratio: 21 / 9; }
+.stage:hover { border-color: #c8c8c8; }
+.stage:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.stage .mark { width: 58%; height: auto; display: block; }
+.study[data-version='v2'] .stage .mark { width: 44%; }
+.label { margin: 14px 0 4px; display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.label strong { font-weight: 500; }
+.badge { font-size: 11px; line-height: 1; padding: 4px 7px; border-radius: 999px; background: var(--ink); color: var(--bg); }
+.desc { margin: 0; color: var(--muted); max-width: 52ch; }
+.meta { margin: 4px 0 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.foot { border-top: 1px solid var(--line); padding: 24px 0 40px; font-size: 12px; color: var(--muted); }
+.foot p { margin: 0 0 6px; max-width: 72ch; }
+
+@media (max-width: 720px) {
+  :root { --gutter: 20px; }
+  .studies { grid-template-columns: 1fr; }
+  .study[data-version='v2'] .stage { aspect-ratio: 16 / 9; }
+  .study[data-version='v2'] .stage .mark { width: 58%; }
+  .intro { padding: 32px 0 32px; }
+}
+
+/* The motion. Shared: Za arrives, then the second tile slides out from behind it. */
+.mark g { transform-box: view-box; }
+.mark .t1, .mark .b { transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes za-in { from { opacity: 0; transform: scale(0.9); } }
+@keyframes tile-out { from { transform: translateX(-570px); } }
+@keyframes show { from { visibility: hidden; } to { visibility: visible; } }
+
+/* v2 · Λ (in the site header): K, then the bars cross into A, then fold into "</". */
+[data-version='v2'] .play .t1 { animation: za-in 0.4s var(--ease-out) both; }
+[data-version='v2'] .play .t2 { animation: tile-out 0.6s var(--ease-out) 0.4s both, show 0s linear 0.4s both; }
+[data-version='v2'] .play .b-slash { animation: v2-slash 1.7s linear 1s both; }
+[data-version='v2'] .play .b-upper { animation: v2-upper 1.7s linear 1s both; }
+[data-version='v2'] .play .b-lower { animation: v2-lower 1.7s linear 1s both; }
+@keyframes v2-slash {
+  0%, 17.6% { transform: translate(-184.05px, 0px) rotate(0deg); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  44.1%, 70.6% { transform: translate(-57.54px, -0.58px) rotate(-40deg); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  100% { transform: translate(0px, 0px) rotate(0deg); }
+}
+@keyframes v2-upper {
+  0%, 26.5% { transform: translate(131.25px, 0px) rotate(0deg); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  52.9%, 70.6% { transform: translate(56.08px, -28.85px) rotate(-40deg); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  100% { transform: translate(0px, 0px) rotate(0deg); }
+}
+@keyframes v2-lower {
+  0%, 26.5% { transform: translate(131.25px, 0px) rotate(0deg); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  52.9%, 70.6% { transform: translate(6.15px, 10.81px) rotate(80deg); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  100% { transform: translate(0px, 0px) rotate(0deg); }
+}
+
+/* v1 · K: the bars trade places straight into "</". */
+[data-version='v1'] .play .t1 { animation: za-in 0.45s var(--ease-out) both; }
+[data-version='v1'] .play .t2 { animation: tile-out 0.65s var(--ease-out) 0.45s both, show 0s linear 0.45s both; }
+[data-version='v1'] .play .b-slash { animation: v1-slash 0.6s var(--ease-swap) 1.55s both; }
+[data-version='v1'] .play :is(.b-upper, .b-lower) { animation: v1-lt 0.6s var(--ease-swap) 1.55s both; }
+@keyframes v1-slash { from { transform: translateX(-184.05px); } }
+@keyframes v1-lt { from { transform: translateX(131.25px); } }
+
+/* v3 · A lying down: like v1, with a pause halfway. */
+[data-version='v3'] .play .t1 { animation: za-in 0.4s var(--ease-out) both; }
+[data-version='v3'] .play .t2 { animation: tile-out 0.6s var(--ease-out) 0.4s both, show 0s linear 0.4s both; }
+[data-version='v3'] .play .b-slash { animation: v3-slash 1.45s linear 1s both; }
+[data-version='v3'] .play :is(.b-upper, .b-lower) { animation: v3-lt 1.45s linear 1s both; }
+@keyframes v3-slash {
+  0%, 24.1% { transform: translateX(-184.05px); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  48.3%, 72.4% { transform: translateX(-92.03px); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  100% { transform: translateX(0px); }
+}
+@keyframes v3-lt {
+  0%, 24.1% { transform: translateX(131.25px); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  48.3%, 72.4% { transform: translateX(65.62px); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  100% { transform: translateX(0px); }
+}
+
+@media (prefers-reduced-motion: reduce) { .play * { animation: none !important; } }
