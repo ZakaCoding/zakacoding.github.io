@@ -317,10 +317,20 @@ button.msg-status { cursor: pointer; color: #c0392b; }
 .msg.is-typing i:nth-child(3) { animation-delay: 0.3s; }
 @keyframes chat-dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.35; } 30% { transform: translateY(-3px); opacity: 0.8; } }
 
-/* Entrances. */
+/* Entrances. A sent bubble rises from the composer and stays a little faint
+   while it is "Sending…"; once delivered it settles with a small spring and
+   the status under it fades over. Replies pop from the left. */
+.side-chat-list { position: relative; }
+.is-guest .msg, .is-guest.is-last .msg::before { transition: background-color 0.3s ease; }
 .is-guest.is-new .msg { transform-origin: 100% 100%; animation: chat-send 0.55s var(--spring) both; }
 .is-host.is-new .msg { transform-origin: 0 100%; animation: chat-pop 0.5s var(--spring) both; }
-.is-new .msg-name, .is-new .msg-status, .is-new .msg-time { animation: chat-fade 0.3s ease both 0.12s; }
+/* A faded fill, not opacity: opacity would show the tail's cut-out. */
+.is-guest.is-sending .msg, .is-guest.is-sending.is-last .msg::before { background-color: color-mix(in srgb, var(--bubble-guest) 62%, var(--frame)); }
+.is-guest.is-settled .msg { transform-origin: 100% 100%; animation: chat-settle 0.6s var(--spring) both; }
+.is-new .msg-name, .is-new .msg-time { animation: chat-fade 0.3s ease both 0.12s; }
+.is-new .msg-status { animation: chat-status 0.35s var(--ease) both 0.08s; }
+@keyframes chat-settle { from { transform: scale(0.94); } }
+@keyframes chat-status { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes chat-send { from { opacity: 0; transform: translate(-14px, 34px) scale(0.7); } 30% { opacity: 1; } }
 @keyframes chat-pop { from { opacity: 0; transform: scale(0.55); } 25% { opacity: 1; } }
 @keyframes chat-fade { from { opacity: 0; } }
@@ -738,5 +748,5 @@ button.msg-status { cursor: pointer; color: #c0392b; }
 }
 .msg-card-close:hover { background: var(--chip); color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
-  .side-badge, .msg-system, .msg-card { animation: none; }
+  .side-badge, .msg-system, .msg-card, .is-guest.is-settled .msg, .is-new .msg-status { animation: none; }
 }

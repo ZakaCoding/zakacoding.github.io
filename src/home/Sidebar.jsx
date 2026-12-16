@@ -2,6 +2,7 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { LINKS } from './content';
+import { hasConversationSession } from '../lib/conversation/storage';
 
 // The grass box is Knowns UI Leaf Shadow (MIT), a WebGL shader. Its module is
 // fetched as soon as the pointer or keyboard focus reaches the toggle, so a
@@ -59,8 +60,11 @@ export function Sidebar({ shift }) {
   const running = useRef(null);
   // 'note' is the default panel; 'chat' swaps it for the conversation. The
   // chat stays mounted once opened, so going back and forth keeps the thread.
-  const [view, setView] = useState('note');
-  const [chatMounted, setChatMounted] = useState(false);
+  // A conversation already in this tab (a reload) comes back: the chat mounts
+  // at once, so its replies still count as unread, and an open sidebar shows it.
+  const [restored] = useState(hasConversationSession);
+  const [view, setView] = useState(() => (restored && readOpen() ? 'chat' : 'note'));
+  const [chatMounted, setChatMounted] = useState(restored);
   const openChat = () => { setChatMounted(true); setView('chat'); };
 
   useEffect(() => () => window.clearTimeout(timer.current), []);

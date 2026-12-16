@@ -22,12 +22,28 @@ test('the Desk keeps no operator credential in the page', () => {
   assert.equal(typeof operatorStorage.clearOperatorSession, 'function');
 });
 
-test('visitor credentials survive route remounts but are never written to browser storage', () => {
+test('visitor credentials survive a reload in this tab only, never in localStorage', () => {
+  const tab = new Map();
+  globalThis.sessionStorage = { getItem: (key) => tab.get(key) ?? null, setItem: (key, value) => tab.set(key, value), removeItem: (key) => tab.delete(key) };
+  globalThis.window = { localStorage: { removeItem: () => {}, setItem: () => assert.fail('Credentials must not reach localStorage') } };
   saveConversationSession({ id: 'test-conversation', token: 'test-visitor-token' });
+  assert.deepEqual(JSON.parse(tab.get('zakacoding.conversation.tab.v1')), { id: 'test-conversation', token: 'test-visitor-token' });
   assert.deepEqual(readConversationSession(), { id: 'test-conversation', token: 'test-visitor-token' });
   const snapshot = readConversationSession();
   snapshot.token = 'mutated';
   assert.equal(readConversationSession().token, 'test-visitor-token');
   clearConversationSession();
   assert.equal(readConversationSession(), null);
+  assert.equal(tab.size, 0);
+});
+
+test('a reload restores the conversation from this tab, and a broken entry counts as none', async () => {
+  const tab = new Map([['zakacoding.conversation.tab.v1', JSON.stringify({ id: 'c-restored', token: 't-restored' })]]);
+  globalThis.sessionStorage = { getItem: (key) => tab.get(key) ?? null, setItem: (key, value) => tab.set(key, value), removeItem: (key) => tab.delete(key) };
+  const fresh = await import(`../src/lib/conversation/storage.js?reload=${Date.now()}`);
+  assert.deepEqual(fresh.readConversationSession(), { id: 'c-restored', token: 't-restored' });
+  tab.set('zakacoding.conversation.tab.v1', '{not json');
+  const broken = await import(`../src/lib/conversation/storage.js?broken=${Date.now()}`);
+  assert.equal(broken.readConversationSession(), null);
+  delete globalThis.sessionStorage;
 });

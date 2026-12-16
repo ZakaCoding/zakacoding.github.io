@@ -154,13 +154,15 @@ export const useConversation = ({ ai = false, opening = INITIAL_MESSAGES, verify
     }
   }, [ai, loadStoredConversation, verify]);
 
-  const sendMessage = useCallback(async (body, retry = null) => {
+  // clientMessageId lets a caller show the bubble before the conversation
+  // exists and keep the same key (no second entrance) once it is sent.
+  const sendMessage = useCallback(async (body, retry = null, { clientMessageId: givenId } = {}) => {
     const cleanBody = body.trim();
     const activeSession = sessionRef.current;
     if (!activeSession || !cleanBody || cleanBody.length > MAX_MESSAGE_LENGTH || sendingRef.current) return false;
     sendingRef.current = true;
     const generation = generationRef.current;
-    const clientMessageId = retry?.client_message_id || crypto.randomUUID();
+    const clientMessageId = retry?.client_message_id || givenId || crypto.randomUUID();
     const message = {
       id: retry?.id || `temp-${clientMessageId}`, client_message_id: clientMessageId,
       conversation_id: activeSession.id, sender: { type: 'guest', name: null },
