@@ -6,6 +6,7 @@ import { ProjectVisual } from './ProjectVisuals';
 import { GithubGraph } from './GithubGraph';
 import { Gallery } from './Gallery';
 import { Sidebar } from './Sidebar';
+import { MobileChat } from './MobileChat';
 import { Brand } from './Brand';
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -102,6 +103,7 @@ export function HomePage() {
     <>
       <a className="skip" href="#main">Skip to content</a>
       <Sidebar shift={shift} />
+      <MobileChat />
       <div className="sheet">
       <header className="top">
         <Brand />

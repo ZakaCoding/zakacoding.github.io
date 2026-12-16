@@ -750,3 +750,68 @@ button.msg-status { cursor: pointer; color: #c0392b; }
 @media (prefers-reduced-motion: reduce) {
   .side-badge, .msg-system, .msg-card, .is-guest.is-settled .msg, .is-new .msg-status { animation: none; }
 }
+
+/* ---------- Phone chat: "Say hi" pill + bottom sheet ----------
+   Under 768 px there is no sidebar: a pill in the bottom right opens the
+   same chat in a sheet over the page (Penpot: "Mobile chat · say hi"). */
+.mchat { display: contents; }
+.mchat-pill {
+  position: fixed; z-index: 40; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 9px; height: 48px; padding: 0 18px 0 6px; border: 0; border-radius: 24px;
+  font: 500 15px/1 var(--font); color: var(--bg); background: var(--ink); cursor: pointer;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); -webkit-tap-highlight-color: transparent;
+  transition: transform 0.5s var(--spring), opacity 0.25s ease;
+}
+:root[data-shift='night'] .mchat-pill { box-shadow: 0 8px 24px rgb(0 0 0 / 0.5); }
+.mchat-pill img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--chip); }
+.mchat-pill:active { transform: scale(0.95); }
+.mchat-pill.is-hidden { transform: translateY(calc(100% + 40px)) scale(0.9); opacity: 0; pointer-events: none; }
+.mchat-badge { top: -5px; right: -4px; box-shadow: 0 0 0 2px var(--bg); }
+
+.mchat-peek {
+  position: fixed; z-index: 40; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); width: min(300px, calc(100vw - 32px));
+  display: grid; grid-template-columns: 30px 1fr; column-gap: 10px; row-gap: 2px; padding: 12px 14px 12px 12px; border: 0; border-radius: 18px;
+  text-align: left; font: 13px/1.3 var(--font); color: var(--muted); background: var(--sheet); cursor: pointer;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.14), 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent);
+  animation: chat-pop 0.5s var(--spring-soft) both; transform-origin: 100% 100%;
+}
+.mchat-peek img { grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
+.mchat-peek-from { font-weight: 600; font-size: 12px; color: var(--ink); }
+.mchat-peek-body { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+.mchat-dim {
+  position: fixed; inset: 0; z-index: 41; background: rgb(0 0 0 / 0.28); opacity: 0; pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+:root[data-shift='night'] .mchat-dim { background: rgb(0 0 0 / 0.55); }
+.mchat.is-open .mchat-dim { opacity: 1; pointer-events: auto; }
+.mchat-sheet {
+  position: fixed; z-index: 42; left: 0; right: 0; top: calc(var(--vv-top, 0px) + 64px); height: calc(var(--vv-h, 100dvh) - 64px);
+  display: flex; flex-direction: column; padding-bottom: max(12px, env(safe-area-inset-bottom));
+  background: var(--frame); border-radius: 28px 28px 0 0; outline: none;
+  box-shadow: 0 -10px 40px rgb(0 0 0 / 0.12);
+  transform: translateY(105%); visibility: hidden;
+  transition: transform 0.45s var(--spring-soft), visibility 0s linear 0.45s;
+}
+/* At night the sheet is a step lighter than the page (Penpot: #151515); --frame
+   also colours the bubble tails' cut-out, so it changes with it. */
+:root[data-shift='night'] .mchat-sheet { --frame: #151515; box-shadow: 0 -1px 0 #232323, 0 -10px 40px rgb(0 0 0 / 0.5); }
+.mchat.is-open .mchat-sheet { transform: none; visibility: visible; transition: transform 0.45s var(--spring-soft), visibility 0s; }
+.mchat-sheet.is-dragging { transition: none; }
+.mchat-grab { flex: none; display: grid; place-items: center; height: 22px; touch-action: none; cursor: grab; }
+.mchat-grab span { width: 36px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 20%, transparent); }
+:root.is-chat-sheet, :root.is-chat-sheet body { overflow: hidden; }
+
+/* The chat inside the sheet: sound left, close right, a little larger for touch. */
+.side-chat.is-sheet { font-size: 15px; }
+.side-chat.is-sheet .side-chat-head { grid-template-areas: 'sound . back' 'who who who'; padding-top: 0; margin-top: -8px; touch-action: none; }
+.side-chat.is-sheet .side-chat-back { margin-left: 0; background: var(--chip); border-radius: 50%; }
+.side-chat.is-sheet .side-chat-who img { width: 44px; height: 44px; }
+.side-chat.is-sheet .side-chat-who strong { font-size: 16px; font-weight: 600; }
+.side-chat.is-sheet .side-chat-who span { font-size: 12px; }
+.side-chat.is-sheet .side-chat-compose textarea { font-size: 16px; } /* 16 px: iOS does not zoom in on focus */
+@media (min-width: 768px) { .mchat { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .mchat-pill, .mchat-sheet, .mchat.is-open .mchat-sheet, .mchat-dim { transition: none; }
+  .mchat-peek { animation: none; }
+}
