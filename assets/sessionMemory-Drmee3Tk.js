@@ -1,1 +1,0 @@
-var e=()=>{for(let e of[`zakacoding.operator.session.v1`,`zakacoding.conversation.v1`])try{window.localStorage.removeItem(e)}catch{}};e();export{e as t};
