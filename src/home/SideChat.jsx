@@ -1,7 +1,8 @@
 /* eslint-disable react/prop-types */
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useConversation } from '../hooks/useConversation';
-import { getTurnstileToken, preloadTurnstile } from '../lib/turnstile';
+import { getTurnstileToken, prefetchTurnstileToken, preloadTurnstile } from '../lib/turnstile';
+import { hasConversationSession } from '../lib/conversation/storage';
 import { saveConversationContact } from '../lib/conversation/api';
 import { playMessageSound, primeChatSounds, readChatSoundEnabled, saveChatSoundEnabled } from '../lib/conversation/sounds';
 import memoji from '../assets/image/memoji-poster.webp';
@@ -98,8 +99,12 @@ export function SideChat({ active, onBack, onHostMessage }) {
   const [draft, setDraft] = useState('');
   const left = MAX_CHARS - charCount(draft.trim());
   const [sound, setSound] = useState(readChatSoundEnabled);
-  // The greeting types itself in the first time the chat opens.
-  const [shown, setShown] = useState(() => (reducedMotion() ? OPENING.length : 0));
+  // The greeting types itself in the first time the chat opens (not again
+  // when a reload brings the conversation back).
+  const [shown, setShown] = useState(() => (reducedMotion() || hasConversationSession() ? OPENING.length : 0));
+  // The first message shows at once, while the conversation is still being
+  // opened (Turnstile, then the server); it keeps its id when it is sent.
+  const [queued, setQueued] = useState(null);
   // After a send, the dots show at once while Zaka's AI is on; the server's
   // typing event and the reply take over from there.
   const [awaiting, setAwaiting] = useState(false);
@@ -107,12 +112,21 @@ export function SideChat({ active, onBack, onHostMessage }) {
   const listRef = useRef(null);
   const inputRef = useRef(null);
   const seen = useRef(null);
+  // Guest bubbles that were "Sending…" settle once when they are delivered.
+  const sendingKeys = useRef(new Set());
+  const settled = useRef(new Set());
+  // Where each row sat after the last render, to glide rows that move (FLIP).
+  const rowTops = useRef(new WeakMap());
 
-  const real = useMemo(() => chat.messages.filter((message) => !message.id.startsWith('initial-')), [chat.messages]);
+  const real = useMemo(() => {
+    const messages = chat.messages.filter((message) => !message.id.startsWith('initial-'));
+    return queued && !messages.some((message) => keyOf(message) === keyOf(queued)) ? [...messages, queued] : messages;
+  }, [chat.messages, queued]);
   const thread = useMemo(() => [...OPENING.slice(0, shown), ...real], [real, shown]);
 
-  // Messages that were on screen when the chat first opened don't animate in or ring.
-  if (seen.current === null && active) seen.current = new Set(thread.map(keyOf));
+  // Messages that were on screen when the chat first opened, or that a reload
+  // brought back, don't animate in or ring.
+  if (seen.current === null && !chat.isRestoring && (active || chat.session)) seen.current = new Set(thread.map(keyOf));
 
   useEffect(() => {
     if (!active || shown >= OPENING.length) return undefined;
@@ -161,17 +175,45 @@ export function SideChat({ active, onBack, onHostMessage }) {
     list.scrollTo({ top: list.scrollHeight, behavior: reducedMotion() ? 'auto' : 'smooth' });
   }, [active, thread.length, typingLabel]);
 
+  // A short thread sits at the bottom of the list, so a new bubble pushes the
+  // others up in one jump. Rows that moved start where they were and glide to
+  // their new place; a list that scrolls already moves smoothly.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const rows = [...list.children];
+    const glide = active && !reducedMotion() && list.scrollHeight <= list.clientHeight + 1;
+    for (const row of rows) {
+      const before = rowTops.current.get(row);
+      const delta = before === undefined ? 0 : before - row.offsetTop;
+      rowTops.current.set(row, row.offsetTop);
+      if (!glide || Math.abs(delta) < 1) continue;
+      row.style.transition = 'none';
+      row.style.transform = `translateY(${delta}px)`;
+      row.getBoundingClientRect();
+      row.style.transition = 'transform 0.5s var(--spring-soft)';
+      row.style.transform = '';
+      row.addEventListener('transitionend', () => { row.style.transition = ''; }, { once: true });
+    }
+  }, [active, thread, typingLabel, chat.contactEmail]);
+
   const send = async (event) => {
     event?.preventDefault();
     const body = draft.trim();
     if (!body || charCount(body) > MAX_CHARS || chat.isStarting || chat.isSending) return;
     primeChatSounds();
     setDraft('');
-    if (!chat.session) await chat.startConversation();
     playMessageSound('send');
-    const sent = await chat.sendMessage(body);
-    if (sent && chat.aiActive) setAwaiting(true);
-    if (!sent && !chat.session) setDraft(body);
+    const clientMessageId = crypto.randomUUID();
+    const first = !chat.session;
+    if (first) {
+      setQueued({ id: `queued-${clientMessageId}`, client_message_id: clientMessageId, conversation_id: null, sender: { type: 'guest', name: null }, body, created_at: new Date().toISOString(), status: 'sending' });
+      await chat.startConversation();
+    }
+    const sent = await chat.sendMessage(body, null, { clientMessageId });
+    setQueued(null);
+    if (sent) setAwaiting(true);
+    else { setAwaiting(false); if (first) setDraft(body); }
   };
 
   const onKeyDown = (event) => {
@@ -216,17 +258,20 @@ export function SideChat({ active, onBack, onHostMessage }) {
           const last = !sameAs(next);
           const key = keyOf(message);
           const isNew = seen.current !== null && !seen.current.has(key);
+          if (message.status === 'sending') sendingKeys.current.add(key);
+          else if (sendingKeys.current.delete(key) && message.status !== 'failed') settled.current.add(key);
+          const motion = `${message.status === 'sending' ? ' is-sending' : ''}${settled.current.has(key) ? ' is-settled' : ''}`;
           return (
             <Fragment key={key}>
             {message === firstOperator && <li className="msg-system">Zaka joined the chat</li>}
-            <li className={`msg-row is-${side}${first ? ' is-first' : ''}${last ? ' is-last' : ''}${isNew ? ' is-new' : ''}${message.status === 'failed' ? ' is-failed' : ''}`}>
+            <li className={`msg-row is-${side}${first ? ' is-first' : ''}${last ? ' is-last' : ''}${isNew ? ' is-new' : ''}${message.status === 'failed' ? ' is-failed' : ''}${motion}`}>
               {message === firstReal && <p className="msg-time">Today {clock(message.created_at)}</p>}
               {side === 'host' && first && <span className="msg-name">{NAMES[message.sender.type]}</span>}
               <div className="msg">{message.body}</div>
               {message === lastGuest && (
                 message.status === 'failed'
                   ? <button type="button" className="msg-status is-failed" onClick={() => chat.retryMessage(message)}>Not delivered. Try again</button>
-                  : <span className="msg-status">{message.status === 'sending' ? 'Sending…' : 'Delivered'}</span>
+                  : <span key={message.status === 'sending' ? 'sending' : 'delivered'} className="msg-status">{message.status === 'sending' ? 'Sending…' : 'Delivered'}</span>
               )}
             </li>
             </Fragment>
@@ -248,7 +293,11 @@ export function SideChat({ active, onBack, onHostMessage }) {
           placeholder="Message"
           aria-label="Message"
           aria-describedby={left <= COUNT_FROM ? 'side-chat-count' : undefined}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            // Start the invisible check while they type, so Enter doesn't wait for it.
+            if (!chat.session && event.target.value.trim()) prefetchTurnstileToken({ action: 'chat-ai' });
+          }}
           onKeyDown={onKeyDown}
           onFocus={() => { primeChatSounds(); preloadTurnstile(); }}
         />

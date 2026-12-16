@@ -21,7 +21,28 @@ export const preloadTurnstile = () => {
   return loading;
 };
 
-export const getTurnstileToken = async ({ action = 'chat-ai', timeout = 10000 } = {}) => {
+// The invisible challenge takes seconds (6 s measured on a first visit), so it
+// starts as soon as the visitor types, and the token waits for their Enter. A
+// token is single use and lives 300 s; an older one is fetched again.
+const FRESH_MS = 240_000;
+let ready = null;
+
+export const prefetchTurnstileToken = (options) => {
+  if (ready && Date.now() - ready.at < FRESH_MS) return ready.promise;
+  const promise = renderToken(options);
+  ready = { promise, at: Date.now() };
+  promise.then((token) => { if (!token && ready?.promise === promise) ready = null; });
+  return promise;
+};
+
+// Hands over the prefetched token (or waits for a new one) and forgets it.
+export const getTurnstileToken = (options) => {
+  const promise = prefetchTurnstileToken(options);
+  ready = null;
+  return promise;
+};
+
+const renderToken = async ({ action = 'chat-ai', timeout = 10000 } = {}) => {
   const turnstile = await preloadTurnstile();
   if (!turnstile) return null;
   const host = document.createElement('div');
