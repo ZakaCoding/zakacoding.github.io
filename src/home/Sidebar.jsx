@@ -1,8 +1,9 @@
 /* eslint-disable react/prop-types */
-import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { LINKS } from './content';
 import { hasConversationSession } from '../lib/conversation/storage';
+import { preloadSideChat, SideChat, useIsPhone, useUnread } from './chatShared';
 
 // The grass box is Knowns UI Leaf Shadow (MIT), a WebGL shader. Its module is
 // fetched as soon as the pointer or keyboard focus reaches the toggle, so a
@@ -11,11 +12,7 @@ const loadLeafShadow = () => import('../vendor/knowns-ui/leaf-shadow/leaf-shadow
 const preloadLeafShadow = () => { loadLeafShadow().catch(() => { /* retried on open */ }); };
 const LeafShadow = lazy(() => loadLeafShadow().then((module) => ({ default: module.LeafShadow })));
 
-// The chat (and the realtime client under it) loads only when someone heads
-// for "say hi": on hover or focus of the link, or at the latest on the click.
-const loadSideChat = () => import('./SideChat');
-const preloadSideChat = () => { loadSideChat().catch(() => { /* retried on open */ }); };
-const SideChat = lazy(() => loadSideChat().then((module) => ({ default: module.SideChat })));
+// The chat itself loads lazily (chatShared.js), shared with the phone's sheet.
 
 // A grass module that cannot load (offline, blocked) must not take the page
 // down with it: the box keeps its fallback colour instead.
@@ -62,7 +59,9 @@ export function Sidebar({ shift }) {
   // chat stays mounted once opened, so going back and forth keeps the thread.
   // A conversation already in this tab (a reload) comes back: the chat mounts
   // at once, so its replies still count as unread, and an open sidebar shows it.
-  const [restored] = useState(hasConversationSession);
+  const [restored] = useState(() => hasConversationSession() && !window.matchMedia('(max-width: 767px)').matches);
+  // On a phone the sheet (MobileChat) holds the chat; the sidebar never mounts it there.
+  const phone = useIsPhone();
   const [view, setView] = useState(() => (restored && readOpen() ? 'chat' : 'note'));
   const [chatMounted, setChatMounted] = useState(restored);
   const openChat = () => { setChatMounted(true); setView('chat'); };
@@ -115,27 +114,9 @@ export function Sidebar({ shift }) {
     apply();
   };
 
-  // Replies that arrive while the chat is out of sight (sidebar closed, the
-  // note showing, or another tab): a count on the toggle and on "say hi", and
-  // in the tab title, until the visitor looks.
-  const [unread, setUnread] = useState(0);
-  const watching = open && view === 'chat';
-  const countReply = useCallback(() => {
-    if (!(readOpen() && viewRef.current === 'chat' && document.visibilityState === 'visible')) setUnread((count) => count + 1);
-  }, []);
-  const viewRef = useRef(view);
-  useEffect(() => { viewRef.current = view; }, [view]);
-  useEffect(() => {
-    const clear = () => { if (watching && document.visibilityState === 'visible') setUnread(0); };
-    clear();
-    document.addEventListener('visibilitychange', clear);
-    return () => document.removeEventListener('visibilitychange', clear);
-  }, [watching]);
-  const baseTitle = useRef(null);
-  useEffect(() => {
-    baseTitle.current ??= document.title;
-    document.title = unread > 0 ? `(${unread}) ${baseTitle.current}` : baseTitle.current;
-  }, [unread]);
+  // Replies that arrive while the chat is out of sight count on the toggle,
+  // beside "say hi" and in the tab title (see useUnread).
+  const [unread, countReply] = useUnread(open && view === 'chat');
 
   return (
     <aside className="side" aria-label="Sidebar">
@@ -155,7 +136,7 @@ export function Sidebar({ shift }) {
             {unread > 0 && <span className="side-badge is-inline" aria-hidden="true">{unread}</span>}
           </p>
         </div>
-        {chatMounted && (
+        {chatMounted && !phone && (
           <div className="side-chat-wrap" hidden={view !== 'chat'}>
             <GrassBoundary>
               <Suspense fallback={<p className="side-chat-loading">Opening the chat…</p>}>

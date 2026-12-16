@@ -94,7 +94,10 @@ function StayCard({ chat, onDone }) {
   );
 }
 
-export function SideChat({ active, onBack, onHostMessage }) {
+// variant 'sheet' is the phone's bottom sheet: a close button instead of back,
+// and no focus on open (the keyboard would cover the greeting).
+export function SideChat({ active, onBack, onHostMessage, variant = 'sidebar' }) {
+  const sheet = variant === 'sheet';
   const chat = useConversation({ ai: true, opening: [], verify: getTurnstileToken });
   const [draft, setDraft] = useState('');
   const left = MAX_CHARS - charCount(draft.trim());
@@ -134,11 +137,13 @@ export function SideChat({ active, onBack, onHostMessage }) {
     return () => window.clearTimeout(timer);
   }, [active, shown]);
 
-  useEffect(() => { if (active) inputRef.current?.focus({ preventScroll: true }); }, [active]);
+  useEffect(() => { if (active && !sheet) inputRef.current?.focus({ preventScroll: true }); }, [active, sheet]);
 
   // A reply from Zaka or his AI rings once, and stops the waiting dots.
   const lastHost = [...real].reverse().find((message) => message.sender.type !== 'guest');
   const lastHostKey = lastHost ? keyOf(lastHost) : null;
+  const lastHostRef = useRef(lastHost);
+  lastHostRef.current = lastHost;
   const rung = useRef(null);
   useEffect(() => {
     if (!lastHostKey || rung.current === lastHostKey) return;
@@ -148,7 +153,7 @@ export function SideChat({ active, onBack, onHostMessage }) {
     if (!isFresh) return;
     // Rings even when the chat is out of sight; the sidebar counts it as unread.
     playMessageSound('receive');
-    onHostMessage?.();
+    onHostMessage?.(lastHostRef.current);
   }, [lastHostKey, onHostMessage]);
 
   useEffect(() => {
@@ -231,11 +236,13 @@ export function SideChat({ active, onBack, onHostMessage }) {
   const firstReal = real[0];
 
   return (
-    <section className="side-chat" aria-label="Chat with Zaka">
+    <section className={`side-chat${sheet ? ' is-sheet' : ''}`} aria-label="Chat with Zaka">
       <header className="side-chat-head">
         <button type="button" className="side-chat-back" onClick={onBack}>
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" /></svg>
-          <span className="sr-only">Back</span>
+          {sheet
+            ? <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" /></svg>
+            : <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" /></svg>}
+          <span className="sr-only">{sheet ? 'Close the chat' : 'Back'}</span>
         </button>
         <div className="side-chat-who">
           <img src={memoji} alt="" width="34" height="34" />
