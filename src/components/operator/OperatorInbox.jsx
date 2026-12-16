@@ -111,6 +111,7 @@ export function OperatorInbox({
               </span>
               <span className="operator-conversation-snippet">
                 {conversation.lastMessage?.sender?.type === 'operator' && <b>You: </b>}
+                {conversation.lastMessage?.sender?.type === 'assistant' && <b>AI: </b>}
                 {conversation.lastMessage?.body || 'Started a conversation'}
               </span>
             </span>

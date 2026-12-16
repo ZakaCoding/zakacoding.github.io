@@ -1,10 +1,11 @@
 /* eslint-disable react/prop-types */
 
 import { motion, useReducedMotion } from 'framer-motion';
+import { isHostMessage } from '../../lib/conversation/types';
 
 export const ConversationMessage = ({ message, onRetry }) => {
   const reducedMotion = useReducedMotion();
-  const isOperator = message.sender.type === 'operator';
+  const isOperator = isHostMessage(message);
   const isFailed = message.status === 'failed';
   const isSending = message.status === 'sending';
   const isInitial = message.id.startsWith('initial-');

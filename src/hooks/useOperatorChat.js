@@ -9,6 +9,7 @@ import {
   loginOperator,
   logoutOperator,
   sendOperatorMessage,
+  updateOperatorConversationAi,
 } from '../lib/operator/api';
 import { usePushNotifications } from './usePushNotifications';
 import { subscribeToOperatorConversations } from '../lib/operator/realtime';
@@ -285,6 +286,9 @@ export const useOperatorChat = () => {
       setSelectedConversation((current) => current
         ? {
           ...current,
+          // Replying takes over from Zaka's AI (the server pauses it too).
+          aiActive: false,
+          aiPausedAt: current.aiEnabled ? (current.aiPausedAt || message.created_at) : current.aiPausedAt,
           messages: mergeMessages(
             current.messages.filter((item) => item.id !== temporaryMessage.id),
             [message],
@@ -314,8 +318,23 @@ export const useOperatorChat = () => {
     }
   }, [handleApiError, isSending, operator?.name, selectedId, session?.token]);
 
+  const setAiPaused = useCallback(async (paused) => {
+    if (!session?.token || !selectedId) return false;
+    try {
+      const updated = await updateOperatorConversationAi({ id: selectedId, token: session.token, paused });
+      setSelectedConversation((current) => (current?.id === updated.id
+        ? { ...current, aiEnabled: updated.aiEnabled, aiActive: updated.aiActive, aiPausedAt: updated.aiPausedAt }
+        : current));
+      return true;
+    } catch (error) {
+      handleApiError(error, paused ? 'Could not pause the AI.' : 'Could not hand the chat back to the AI.');
+      return false;
+    }
+  }, [handleApiError, selectedId, session?.token]);
+
   return {
     conversations,
+    setAiPaused,
     isAuthenticating: phase === 'authenticating',
     isChecking: phase === 'checking',
     isLoadingInbox,

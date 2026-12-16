@@ -22,6 +22,7 @@ export function OperatorThread({
   notice,
   onBack,
   onSend,
+  onSetAiPaused,
   onTyping,
   selectedId,
 }) {
@@ -94,15 +95,25 @@ export function OperatorThread({
           <p><i /> {conversation?.status === 'closed' ? 'Conversation closed' : 'Portfolio visitor'}</p>
           {conversation?.contactEmail && <a href={`mailto:${conversation.contactEmail}`}>Email {conversation.contactEmail}</a>}
         </div>
+        {conversation?.aiEnabled && conversation?.status !== 'closed' && (
+          <div className={`operator-ai ${conversation.aiActive ? 'is-on' : ''}`}>
+            <span>{conversation.aiActive ? 'AI is answering' : (conversation.aiPausedAt ? 'You took over' : 'AI is off')}</span>
+            {conversation.aiPausedAt || conversation.aiActive
+              ? <button type="button" onClick={() => onSetAiPaused?.(Boolean(conversation.aiActive))}>{conversation.aiActive ? 'Take over' : 'Let AI answer'}</button>
+              : null}
+          </div>
+        )}
       </header>
 
       <div className="operator-thread-messages" ref={messageListRef}>
         {isLoading && <div className="operator-thread-loader">Loading conversation…</div>}
         {!isLoading && conversation?.messages?.map((message) => {
-          const isOperator = message.sender.type === 'operator';
+          const isAssistant = message.sender.type === 'assistant';
+          const isOperator = message.sender.type === 'operator' || isAssistant;
           return (
-            <article className={`operator-message-row ${isOperator ? 'is-operator' : 'is-guest'}`} key={message.id}>
+            <article className={`operator-message-row ${isOperator ? 'is-operator' : 'is-guest'}${isAssistant ? ' is-assistant' : ''}`} key={message.id}>
               <div className="operator-message-bubble">
+                {isAssistant && <b className="operator-message-sender">Zaka&apos;s AI</b>}
                 <p>{message.body}</p>
                 <span>
                   {message.status === 'failed' ? 'Not sent' : messageTime(message.created_at)}

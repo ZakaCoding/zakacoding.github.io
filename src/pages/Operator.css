@@ -592,3 +592,13 @@
 .operator-push-settings { padding: 10px 20px; background: #f5f7fb; border-bottom: 1px solid #e4e7ed; }
 .operator-push-settings p { font-size: 12px; line-height: 1.5; margin: 4px 0; color: #5d6572; }
 .operator-push-settings button { border: 0; background: transparent; color: #1769ff; padding: 8px 0; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Zaka's AI (home sidebar conversations): its replies sit on Zaka's side in a
+   quieter bubble, and the header says who is answering. */
+.operator-message-row.is-assistant .operator-message-bubble { background: #ececf0; color: #1d1d1f; }
+.operator-message-row.is-assistant .operator-message-bubble span { color: #8e8e93; }
+.operator-message-sender { display: block; margin-bottom: 0.15rem; font-size: 0.6rem; font-weight: 650; color: #8e8e93; }
+.operator-ai { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; font-size: 0.66rem; color: #8e8e93; }
+.operator-ai.is-on span::before { content: ''; display: inline-block; width: 0.38rem; height: 0.38rem; margin-right: 0.35rem; border-radius: 50%; background: #5e5ce6; vertical-align: 0.06rem; }
+.operator-ai button { font: inherit; font-weight: 600; padding: 0.3rem 0.6rem; border-radius: 999px; border: 1px solid #d1d1d6; background: #fff; color: #1d1d1f; cursor: pointer; }
+.operator-ai button:hover { border-color: #1d1d1f; }

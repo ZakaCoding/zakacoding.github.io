@@ -5,6 +5,7 @@ import { ArrowDown, ArrowRight, VolumeMuteFill, VolumeUpFill } from 'react-boots
 
 import {
   INITIAL_MESSAGES,
+  isHostMessage,
 } from '../../lib/conversation/types';
 
 import { useConversation } from '../../hooks/useConversation';
@@ -142,7 +143,7 @@ export const ConversationExperience = () => {
     if (newCount > prevCount && (!isAtBottom || isMinimized || !isPageVisible) && !conversation.isLoading) {
       const newOperatorMessages = conversation.messages
         .slice(prevCount)
-        .filter((m) => m.sender.type === 'operator' && !INITIAL_MESSAGES.some((initial) => initial.id === m.id)).length;
+        .filter((m) => isHostMessage(m) && !INITIAL_MESSAGES.some((initial) => initial.id === m.id)).length;
       if (newOperatorMessages > 0) setUnreadCount((c) => c + newOperatorMessages);
     }
     if (isAtBottom && !isMinimized && isPageVisible) setUnreadCount(0);
@@ -151,7 +152,7 @@ export const ConversationExperience = () => {
 
   useEffect(() => {
     const operatorMessages = conversation.messages.filter((message) => (
-      message.sender.type === 'operator'
+      isHostMessage(message)
       && !INITIAL_MESSAGES.some((initial) => initial.id === message.id)
       && message.status !== 'failed'
     ));
@@ -190,7 +191,7 @@ export const ConversationExperience = () => {
 
   const hasNewMessages = conversation.messages.some((message) => !INITIAL_MESSAGES.some((initial) => initial.id === message.id));
   const hasRealOperatorMessage = conversation.messages.some((message) => (
-    message.sender.type === 'operator' && !INITIAL_MESSAGES.some((initial) => initial.id === message.id)
+    isHostMessage(message) && !INITIAL_MESSAGES.some((initial) => initial.id === message.id)
   ));
   const isShowingOpening = showOpening && !hasNewMessages && !hasRealOperatorMessage && !conversation.isStarting && !conversation.isLoading;
 

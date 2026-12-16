@@ -1,5 +1,10 @@
 export const MAX_MESSAGE_LENGTH = 4096;
 
+// The host side of a conversation: Zaka ('operator') or his AI ('assistant',
+// only in conversations started from the home page sidebar).
+export const HOST_TYPES = ['operator', 'assistant'];
+export const isHostMessage = (message) => HOST_TYPES.includes(message?.sender?.type);
+
 export const INITIAL_MESSAGES = [
   {
     id: 'initial-hey',
@@ -24,7 +29,7 @@ export const normalizeMessage = (message) => {
     id: String(message.id),
     conversation_id: message.conversation_id ?? null,
     sender: {
-      type: message.sender?.type === 'operator' ? 'operator' : 'guest',
+      type: HOST_TYPES.includes(message.sender?.type) ? message.sender.type : 'guest',
       name: message.sender?.name ?? null,
     },
     body: message.body,

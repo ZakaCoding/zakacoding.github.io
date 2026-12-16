@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ConversationApiError, createConversation, loadConversation, sendConversationMessage } from '../lib/conversation/api';
 import { subscribeToConversation } from '../lib/conversation/realtime';
-import { INITIAL_MESSAGES, MAX_MESSAGE_LENGTH, mergeMessages, removePendingMatch } from '../lib/conversation/types';
+import { INITIAL_MESSAGES, MAX_MESSAGE_LENGTH, isHostMessage, mergeMessages, removePendingMatch } from '../lib/conversation/types';
 import { clearConversationSession, readConversationSession, saveConversationSession, readOutbox, saveOutbox } from '../lib/conversation/storage';
 
 const isInvalidSessionError = (error) => error instanceof ConversationApiError && [401, 403, 404].includes(error.status);
 
-export const useConversation = () => {
+// `ai`: the conversation is created with Zaka's AI as first responder (home
+// sidebar only). `opening`: the local greeting shown until the host replies.
+export const useConversation = ({ ai = false, opening = INITIAL_MESSAGES } = {}) => {
   const [session, setSession] = useState(null);
   const [phase, setPhase] = useState('restoring');
   const [remoteMessages, setRemoteMessages] = useState([]);
@@ -16,6 +18,8 @@ export const useConversation = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [realtimeStatus, setRealtimeStatus] = useState('saved');
   const [isOperatorTyping, setIsOperatorTyping] = useState(false);
+  const [typingSender, setTypingSender] = useState(null);
+  const [aiActive, setAiActive] = useState(ai);
   const [contactEmail, setContactEmail] = useState('');
   const typingTimerRef = useRef(null);
   const sessionRef = useRef(null);
@@ -44,19 +48,22 @@ export const useConversation = () => {
     setPendingMessages([]);
     setContactEmail('');
     setIsOperatorTyping(false);
+    setTypingSender(null);
+    setAiActive(ai);
     setIsSending(false);
     setIsLoading(false);
     setNotice('');
     setRealtimeStatus('saved');
     setPhase('idle');
-  }, []);
+  }, [ai]);
 
   const acceptMessages = useCallback((messages) => {
     setRemoteMessages((current) => mergeMessages(current, messages));
     updatePending(messages.reduce(removePendingMatch, pendingRef.current));
-    if (messages.some((message) => message.sender.type === 'operator')) {
+    if (messages.some(isHostMessage)) {
       clearTimeout(typingTimerRef.current);
       setIsOperatorTyping(false);
+      setTypingSender(null);
     }
   }, [updatePending]);
 
@@ -68,6 +75,7 @@ export const useConversation = () => {
       if (generation !== generationRef.current) return;
       acceptMessages(conversation.messages);
       setContactEmail(conversation.contactEmail);
+      setAiActive(conversation.aiActive);
       setPhase('ready');
       if (!quiet) setNotice('');
     } catch (error) {
@@ -103,10 +111,13 @@ export const useConversation = () => {
       onMessage: (message) => { if (sessionRef.current?.id === session.id) acceptMessages([message]); },
       onStatus: setRealtimeStatus,
       onReconnect: () => loadStoredConversation(session, true),
-      onTyping: (typing) => {
+      onTyping: (typing, sender = 'operator') => {
         clearTimeout(typingTimerRef.current);
         setIsOperatorTyping(typing);
-        if (typing) typingTimerRef.current = setTimeout(() => setIsOperatorTyping(false), 3000);
+        setTypingSender(typing ? sender : null);
+        // A whisper repeats while Zaka types; the AI's event covers its whole
+        // reply, so it gets longer before the dots give up.
+        if (typing) typingTimerRef.current = setTimeout(() => { setIsOperatorTyping(false); setTypingSender(null); }, sender === 'assistant' ? 30000 : 3000);
       },
     });
     const refresh = () => { if (!document.hidden) loadStoredConversation(session, true); };
@@ -126,7 +137,7 @@ export const useConversation = () => {
     const generation = ++generationRef.current;
     setNotice(''); setRealtimeStatus('connecting'); setPhase('starting');
     try {
-      const next = await createConversation();
+      const next = await createConversation({ ai });
       if (generation !== generationRef.current) return;
       saveConversationSession(next);
       sessionRef.current = next;
@@ -140,7 +151,7 @@ export const useConversation = () => {
     } finally {
       if (generation === generationRef.current) sendingRef.current = false;
     }
-  }, [loadStoredConversation]);
+  }, [ai, loadStoredConversation]);
 
   const sendMessage = useCallback(async (body, retry = null) => {
     const cleanBody = body.trim();
@@ -174,11 +185,11 @@ export const useConversation = () => {
 
   const messages = useMemo(() => {
     const combined = mergeMessages(remoteMessages, pendingMessages);
-    return combined.some((message) => message.sender.type === 'operator') ? combined : mergeMessages(INITIAL_MESSAGES, combined);
-  }, [pendingMessages, remoteMessages]);
+    return combined.some(isHostMessage) ? combined : mergeMessages(opening, combined);
+  }, [opening, pendingMessages, remoteMessages]);
 
   return {
-    session, contactEmail, setContactEmail, isOperatorTyping,
+    session, contactEmail, setContactEmail, isOperatorTyping, typingSender, aiActive,
     isRestoring: phase === 'restoring', isStarting: phase === 'starting', isLoading, isSending,
     isStarted: phase !== 'idle' && phase !== 'restoring', messages, notice, realtimeStatus,
     startConversation, resetConversation, sendMessage,
