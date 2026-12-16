@@ -1,25 +1,10 @@
 import { clearLegacyCredentials } from '../sessionMemory.js';
 
-const MAX_SESSION_AGE = 8 * 60 * 60 * 1000;
-let activeSession = null;
-
-export const readOperatorSession = () => {
-  if (activeSession && Date.parse(activeSession.expiresAt) > Date.now()) return { ...activeSession };
-  activeSession = null;
-  return null;
-};
-
-export const saveOperatorSession = ({ token, expiresAt = null, operator = null }) => {
-  if (typeof token !== 'string' || !token) throw new Error('The server did not return an operator token.');
-  const serverExpiry = expiresAt ? Date.parse(expiresAt) : Infinity;
-  const deadline = Math.min(serverExpiry, Date.now() + MAX_SESSION_AGE);
-  if (!Number.isFinite(deadline) || deadline <= Date.now()) throw new Error('The operator session has expired. Sign in again.');
-  activeSession = { token, expiresAt: new Date(deadline).toISOString(), operator };
-  return { ...activeSession };
-};
-
+// Zaka Desk keeps no credential in the page. Its session is an HttpOnly cookie
+// on chat.zakacoding.dev, which the server sets at sign-in, slides forward each
+// time the Desk opens, and clears at sign-out. Local cleanup only removes the
+// plaintext tokens older builds left in localStorage.
 export const clearOperatorSession = () => {
-  activeSession = null;
   clearLegacyCredentials();
 };
 

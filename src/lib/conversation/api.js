@@ -34,8 +34,11 @@ const request = async (path, { token, ...options } = {}) => {
   return payload;
 };
 
-export const createConversation = async ({ ai = false } = {}) => {
-  const data = (await request('/api/conversations', { method: 'POST', ...(ai ? { body: JSON.stringify({ ai: true }) } : {}) }))?.data;
+// An AI conversation carries a Turnstile token; without a valid one the server
+// creates the conversation without the AI.
+export const createConversation = async ({ ai = false, turnstile = null } = {}) => {
+  const body = ai ? JSON.stringify({ ai: true, ...(turnstile ? { turnstile } : {}) }) : undefined;
+  const data = (await request('/api/conversations', { method: 'POST', ...(body ? { body } : {}) }))?.data;
   if (!data?.id || !data?.token) throw new ConversationApiError('invalid-response');
 
   return { id: String(data.id), token: String(data.token) };

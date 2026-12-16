@@ -346,6 +346,11 @@ button.msg-status { cursor: pointer; color: #c0392b; }
 .side-chat-compose button.is-ready { transform: scale(1); opacity: 1; }
 .side-chat-compose button:active { transform: scale(0.88); }
 .side-chat-compose svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.side-chat-count {
+  flex: none; align-self: flex-end; padding: 0 2px; font-size: 12px; line-height: 28px; font-variant-numeric: tabular-nums; color: var(--muted);
+}
+.side-chat-count.is-over { color: #d4331f; }
+:root[data-shift='night'] .side-chat-count.is-over { color: #ff7a66; }
 .side-chat-fine { margin: 6px 14px 0; font-size: 10.5px; line-height: 1.3; text-align: center; text-wrap: balance; color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -684,4 +689,54 @@ button.msg-status { cursor: pointer; color: #c0392b; }
   .section { padding: 24px 0; }
   .card { break-inside: avoid; }
   .cards-two, .cards-three { margin-top: 16px; }
+}
+
+/* ---------- Sidebar chat: notifications for the visitor ----------
+   Unread replies show as a count on the toggle and beside "say hi" (and in the
+   tab title); Zaka joining gets a centred system line, like a phone thread;
+   "Zaka is here" carries a green dot; "Can't stay?" asks for an email. */
+.side-badge {
+  position: absolute; top: -3px; right: -7px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
+  display: grid; place-items: center; font-size: 10px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums;
+  background: #e5484d; color: #fff; box-shadow: 0 0 0 2px var(--bg);
+  animation: chat-pop 0.45s var(--spring) both;
+}
+:root[data-side='open'] .side-toggle .side-badge { box-shadow: 0 0 0 2px var(--frame); }
+.side-badge.is-inline { position: static; display: inline-grid; margin-left: 5px; vertical-align: 1px; box-shadow: none; }
+.msg-system {
+  align-self: center; margin: 10px 0 6px; font-size: 11px; line-height: 1.3; color: var(--muted); text-align: center;
+  animation: side-in 0.4s var(--ease) both;
+}
+.side-chat-who span.is-here { display: inline-flex; align-items: center; gap: 5px; }
+.side-chat-who span.is-here::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%; background: #30a46c; box-shadow: 0 0 0 3px color-mix(in srgb, #30a46c 22%, transparent);
+}
+.msg-card {
+  position: relative; align-self: stretch; margin: 10px 0 4px; padding: 12px 12px 12px; border-radius: 16px;
+  background: var(--bubble-host, var(--sheet)); color: var(--bubble-host-ink, var(--ink));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
+  font-size: 13px; line-height: 1.4; animation: chat-pop 0.5s var(--spring-soft) both;
+}
+.msg-card p { margin: 0 22px 8px 0; }
+.msg-card strong { font-weight: 600; }
+.msg-card-row { display: flex; gap: 6px; }
+.msg-card input {
+  flex: 1; min-width: 0; height: 32px; padding: 0 10px; border: 0; border-radius: 10px; font: inherit; font-size: 13px;
+  color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); outline: none;
+}
+.msg-card input:focus-visible { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent); }
+.msg-card-row button {
+  flex: none; height: 32px; padding: 0 12px; border: 0; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 500;
+  background: var(--ink); color: var(--bg); cursor: pointer; transition: transform 0.2s var(--spring);
+}
+.msg-card-row button:active { transform: scale(0.95); }
+.msg-card-note { margin: 6px 0 0 !important; font-size: 12px; color: #d4331f; }
+:root[data-shift='night'] .msg-card-note { color: #ff7a66; }
+.msg-card-close {
+  position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; display: grid; place-items: center; padding: 0; border: 0;
+  border-radius: 50%; background: none; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer;
+}
+.msg-card-close:hover { background: var(--chip); color: var(--ink); }
+@media (prefers-reduced-motion: reduce) {
+  .side-badge, .msg-system, .msg-card { animation: none; }
 }

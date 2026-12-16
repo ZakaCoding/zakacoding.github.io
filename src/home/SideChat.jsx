@@ -1,9 +1,16 @@
 /* eslint-disable react/prop-types */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useConversation } from '../hooks/useConversation';
-import { MAX_MESSAGE_LENGTH } from '../lib/conversation/types';
+import { getTurnstileToken, preloadTurnstile } from '../lib/turnstile';
+import { saveConversationContact } from '../lib/conversation/api';
 import { playMessageSound, primeChatSounds, readChatSoundEnabled, saveChatSoundEnabled } from '../lib/conversation/sounds';
 import memoji from '../assets/image/memoji-poster.webp';
+
+// A message to Zaka's AI is short, like an old tweet; the server holds the same
+// line (280, counted in characters, so an emoji is one). The count shows near it.
+const MAX_CHARS = 280;
+const COUNT_FROM = 40;
+const charCount = (text) => Array.from(text).length;
 
 // The sidebar chat: a message thread in the manner of a phone's messages app.
 // Zaka's AI answers first (the conversation is created with ai: true) and Zaka
@@ -17,6 +24,7 @@ const OPENING = [
 }));
 
 const NAMES = { assistant: "Zaka's AI", operator: 'Zaka' };
+const PRESENCE = { here: 'Zaka is here', ai: 'His AI answers first', reads: 'Zaka reads every message' };
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const keyOf = (message) => message.client_message_id || message.id;
 const clock = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -43,15 +51,59 @@ function Typing({ label }) {
   );
 }
 
-export function SideChat({ active, onBack }) {
-  const chat = useConversation({ ai: true, opening: [] });
+// Zaka counts as "here" for a while after his last message.
+const HERE_FOR_MS = 15 * 60 * 1000;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const maskEmail = (email) => email.replace(/^(.)[^@]*(@.*)$/, '$1•••$2');
+
+// "Can't stay?": the visitor's session lives only in this page, so before they
+// leave they can give an email Zaka can answer at (he sees it in Zaka Desk).
+function StayCard({ chat, onDone }) {
+  const [email, setEmail] = useState('');
+  const [state, setState] = useState('idle');
+  const save = async (event) => {
+    event.preventDefault();
+    const clean = email.trim();
+    if (!EMAIL_PATTERN.test(clean) || !chat.session) { setState('invalid'); return; }
+    setState('saving');
+    try {
+      await saveConversationContact({ id: chat.session.id, token: chat.session.token, email: clean });
+      chat.setContactEmail(clean);
+      onDone();
+    } catch {
+      setState('error');
+    }
+  };
+  return (
+    <li className="msg-card">
+      <form onSubmit={save} noValidate>
+        <p><strong>Can’t stay?</strong> Leave your email and Zaka can reply there.</p>
+        <div className="msg-card-row">
+          <input type="email" inputMode="email" autoComplete="email" placeholder="you@email.com" aria-label="Your email"
+            value={email} onChange={(event) => { setEmail(event.target.value); setState('idle'); }} />
+          <button type="submit" disabled={state === 'saving'}>{state === 'saving' ? 'Saving…' : 'Save'}</button>
+        </div>
+        {state === 'invalid' && <p className="msg-card-note" role="alert">That doesn’t look like an email.</p>}
+        {state === 'error' && <p className="msg-card-note" role="alert">Couldn’t save it. Try again?</p>}
+      </form>
+      <button type="button" className="msg-card-close" onClick={() => onDone(true)}>
+        <span aria-hidden="true">×</span><span className="sr-only">Not now</span>
+      </button>
+    </li>
+  );
+}
+
+export function SideChat({ active, onBack, onHostMessage }) {
+  const chat = useConversation({ ai: true, opening: [], verify: getTurnstileToken });
   const [draft, setDraft] = useState('');
+  const left = MAX_CHARS - charCount(draft.trim());
   const [sound, setSound] = useState(readChatSoundEnabled);
   // The greeting types itself in the first time the chat opens.
   const [shown, setShown] = useState(() => (reducedMotion() ? OPENING.length : 0));
   // After a send, the dots show at once while Zaka's AI is on; the server's
   // typing event and the reply take over from there.
   const [awaiting, setAwaiting] = useState(false);
+  const [cardDone, setCardDone] = useState(false);
   const listRef = useRef(null);
   const inputRef = useRef(null);
   const seen = useRef(null);
@@ -79,14 +131,25 @@ export function SideChat({ active, onBack }) {
     const isFresh = seen.current && !seen.current.has(lastHostKey);
     rung.current = lastHostKey;
     setAwaiting(false);
-    if (isFresh && active) playMessageSound('receive');
-  }, [active, lastHostKey]);
+    if (!isFresh) return;
+    // Rings even when the chat is out of sight; the sidebar counts it as unread.
+    playMessageSound('receive');
+    onHostMessage?.();
+  }, [lastHostKey, onHostMessage]);
 
   useEffect(() => {
     if (!awaiting) return undefined;
     const timer = window.setTimeout(() => setAwaiting(false), 30000);
     return () => window.clearTimeout(timer);
   }, [awaiting]);
+
+  // Who is answering: Zaka if he wrote lately, else his AI if it is on.
+  const lastOperator = [...real].reverse().find((message) => message.sender.type === 'operator');
+  const presence = lastOperator && Date.now() - Date.parse(lastOperator.created_at) < HERE_FOR_MS
+    ? 'here'
+    : (chat.aiActive ? 'ai' : 'reads');
+  const firstOperator = real.find((message) => message.sender.type === 'operator');
+  const showCard = !cardDone && !chat.contactEmail && Boolean(chat.session) && real.some((message) => message.sender.type !== 'guest');
 
   const typingLabel = shown < OPENING.length
     ? NAMES.assistant
@@ -101,7 +164,7 @@ export function SideChat({ active, onBack }) {
   const send = async (event) => {
     event?.preventDefault();
     const body = draft.trim();
-    if (!body || body.length > MAX_MESSAGE_LENGTH || chat.isStarting || chat.isSending) return;
+    if (!body || charCount(body) > MAX_CHARS || chat.isStarting || chat.isSending) return;
     primeChatSounds();
     setDraft('');
     if (!chat.session) await chat.startConversation();
@@ -135,7 +198,7 @@ export function SideChat({ active, onBack }) {
         <div className="side-chat-who">
           <img src={memoji} alt="" width="34" height="34" />
           <strong>Zaka</strong>
-          <span>{chat.aiActive ? "His AI answers first" : 'Zaka is here'}</span>
+          <span className={presence === 'here' ? 'is-here' : undefined}>{PRESENCE[presence]}</span>
         </div>
         <button type="button" className="side-chat-sound" onClick={toggleSound} aria-pressed={sound}>
           <SoundIcon on={sound} />
@@ -154,7 +217,9 @@ export function SideChat({ active, onBack }) {
           const key = keyOf(message);
           const isNew = seen.current !== null && !seen.current.has(key);
           return (
-            <li key={key} className={`msg-row is-${side}${first ? ' is-first' : ''}${last ? ' is-last' : ''}${isNew ? ' is-new' : ''}${message.status === 'failed' ? ' is-failed' : ''}`}>
+            <Fragment key={key}>
+            {message === firstOperator && <li className="msg-system">Zaka joined the chat</li>}
+            <li className={`msg-row is-${side}${first ? ' is-first' : ''}${last ? ' is-last' : ''}${isNew ? ' is-new' : ''}${message.status === 'failed' ? ' is-failed' : ''}`}>
               {message === firstReal && <p className="msg-time">Today {clock(message.created_at)}</p>}
               {side === 'host' && first && <span className="msg-name">{NAMES[message.sender.type]}</span>}
               <div className="msg">{message.body}</div>
@@ -164,9 +229,12 @@ export function SideChat({ active, onBack }) {
                   : <span className="msg-status">{message.status === 'sending' ? 'Sending…' : 'Delivered'}</span>
               )}
             </li>
+            </Fragment>
           );
         })}
         {typingLabel && <Typing label={typingLabel} />}
+        {showCard && !typingLabel && <StayCard chat={chat} onDone={() => setCardDone(true)} />}
+        {chat.contactEmail && <li className="msg-system">Zaka can also reply to {maskEmail(chat.contactEmail)}</li>}
       </ol>
 
       {chat.notice && <p className="side-chat-notice" role="status">{chat.notice}</p>}
@@ -176,14 +244,21 @@ export function SideChat({ active, onBack }) {
           ref={inputRef}
           rows="1"
           value={draft}
-          maxLength={MAX_MESSAGE_LENGTH}
+          maxLength={1000}
           placeholder="Message"
           aria-label="Message"
+          aria-describedby={left <= COUNT_FROM ? 'side-chat-count' : undefined}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={onKeyDown}
-          onFocus={primeChatSounds}
+          onFocus={() => { primeChatSounds(); preloadTurnstile(); }}
         />
-        <button type="submit" className={draft.trim() ? 'is-ready' : ''} disabled={!draft.trim() || chat.isStarting}>
+        {left <= COUNT_FROM && (
+          <span id="side-chat-count" className={`side-chat-count${left < 0 ? ' is-over' : ''}`} aria-live="polite">
+            {left}
+            <span className="sr-only"> characters left</span>
+          </span>
+        )}
+        <button type="submit" className={draft.trim() && left >= 0 ? 'is-ready' : ''} disabled={!draft.trim() || left < 0 || chat.isStarting}>
           <ArrowUp />
           <span className="sr-only">Send</span>
         </button>

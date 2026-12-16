@@ -10,15 +10,19 @@ export class OperatorApiError extends Error {
   }
 }
 
-const request = async (path, { token, ...options } = {}) => {
-  const headers = new Headers(options.headers || {});
-  headers.set('Accept', 'application/json');
+// The Desk signs in with an HttpOnly cookie on chat.zakacoding.dev (the same
+// site as zakacoding.dev), so this code never holds a credential. Every request
+// sends the cookie; X-Requested-With is the server's proof that the request came
+// from this page (it forces a CORS preflight) and not from a cross-site form.
+const DESK_HEADERS = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
+
+const request = async (path, options = {}) => {
+  const headers = new Headers({ ...DESK_HEADERS, ...(options.headers || {}) });
   if (options.body) headers.set('Content-Type', 'application/json');
-  if (token) headers.set('Authorization', `Bearer ${token}`);
 
   let response;
   try {
-    response = await fetch(`${API_URL}${path}`, { ...options, headers });
+    response = await fetch(`${API_URL}${path}`, { ...options, headers, credentials: 'include' });
   } catch {
     throw new OperatorApiError('Unable to reach Zaka Desk.');
   }
@@ -80,29 +84,32 @@ export const normalizeOperatorConversation = (conversation) => {
 export const loginOperator = async ({ email, password, deviceName }) => {
   const data = unwrapData(await request('/api/operator/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ email, password, device_name: deviceName }),
+    body: JSON.stringify({ email, password, device_name: deviceName, cookie: true }),
   }));
-  const token = data?.token || data?.access_token;
-  if (!token) throw new OperatorApiError('The server did not return an operator token.');
+  if (data?.session !== 'cookie') throw new OperatorApiError('The server did not start a Desk session.');
 
-  return {
-    token: String(token),
-    expiresAt: data.expires_at || data.token_expires_at || null,
-    operator: data.operator || data.user || null,
-  };
+  return { expiresAt: data.expires_at || null, operator: data.operator || null };
 };
 
-export const loadOperatorIdentity = async (token) => {
-  const data = unwrapData(await request('/api/operator/auth/me', { token }));
+export const loadOperatorIdentity = async () => {
+  const data = unwrapData(await request('/api/operator/auth/me'));
   return data?.operator || data?.user || data;
 };
 
-export const logoutOperator = async (token) => {
-  await request('/api/operator/auth/logout', { method: 'DELETE', token });
+export const logoutOperator = async () => {
+  await request('/api/operator/auth/logout', { method: 'DELETE' });
 };
 
-export const loadOperatorConversations = async ({ token, page = 1 }) => {
-  const payload = await request(`/api/operator/conversations?page=${page}`, { token });
+// Reverb channel auth through the same cookie (a pusher-js customHandler).
+export const authorizeOperatorChannel = ({ socketId, channelName }, callback) => {
+  request('/api/operator/broadcasting/auth', {
+    method: 'POST',
+    body: JSON.stringify({ socket_id: socketId, channel_name: channelName }),
+  }).then((data) => callback(null, data), (error) => callback(error, null));
+};
+
+export const loadOperatorConversations = async ({ page = 1 } = {}) => {
+  const payload = await request(`/api/operator/conversations?page=${page}`);
   const data = unwrapData(payload);
   const rows = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
 
@@ -112,17 +119,16 @@ export const loadOperatorConversations = async ({ token, page = 1 }) => {
   };
 };
 
-export const loadOperatorConversation = async ({ id, token }) => {
-  const data = unwrapData(await request(`/api/operator/conversations/${encodeURIComponent(id)}`, { token }));
+export const loadOperatorConversation = async ({ id }) => {
+  const data = unwrapData(await request(`/api/operator/conversations/${encodeURIComponent(id)}`));
   const conversation = normalizeOperatorConversation(data);
   if (!conversation) throw new OperatorApiError('Conversation response is invalid.');
   return conversation;
 };
 
-export const sendOperatorMessage = async ({ id, token, body, clientMessageId }) => {
+export const sendOperatorMessage = async ({ id, body, clientMessageId }) => {
   const data = unwrapData(await request(`/api/operator/conversations/${encodeURIComponent(id)}/messages`, {
     method: 'POST',
-    token,
     body: JSON.stringify({ body, client_message_id: clientMessageId }),
   }));
   const message = normalizeMessage(data);
@@ -131,10 +137,9 @@ export const sendOperatorMessage = async ({ id, token, body, clientMessageId }) 
 };
 
 // Pause Zaka's AI in one conversation (take over) or let it answer again.
-export const updateOperatorConversationAi = async ({ id, token, paused }) => {
+export const updateOperatorConversationAi = async ({ id, paused }) => {
   const data = unwrapData(await request(`/api/operator/conversations/${encodeURIComponent(id)}`, {
     method: 'PATCH',
-    token,
     body: JSON.stringify({ ai_paused: paused }),
   }));
   const conversation = normalizeOperatorConversation(data);
