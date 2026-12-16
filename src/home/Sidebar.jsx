@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { LINKS } from './content';
 
@@ -111,12 +111,35 @@ export function Sidebar({ shift }) {
     apply();
   };
 
+  // Replies that arrive while the chat is out of sight (sidebar closed, the
+  // note showing, or another tab): a count on the toggle and on "say hi", and
+  // in the tab title, until the visitor looks.
+  const [unread, setUnread] = useState(0);
+  const watching = open && view === 'chat';
+  const countReply = useCallback(() => {
+    if (!(readOpen() && viewRef.current === 'chat' && document.visibilityState === 'visible')) setUnread((count) => count + 1);
+  }, []);
+  const viewRef = useRef(view);
+  useEffect(() => { viewRef.current = view; }, [view]);
+  useEffect(() => {
+    const clear = () => { if (watching && document.visibilityState === 'visible') setUnread(0); };
+    clear();
+    document.addEventListener('visibilitychange', clear);
+    return () => document.removeEventListener('visibilitychange', clear);
+  }, [watching]);
+  const baseTitle = useRef(null);
+  useEffect(() => {
+    baseTitle.current ??= document.title;
+    document.title = unread > 0 ? `(${unread}) ${baseTitle.current}` : baseTitle.current;
+  }, [unread]);
+
   return (
     <aside className="side" aria-label="Sidebar">
       <button type="button" className="side-toggle" aria-expanded={open} aria-controls="side-panel"
         onClick={toggle} onPointerEnter={preloadLeafShadow} onFocus={preloadLeafShadow}>
         <PanelIcon />
         <span className="sr-only">{open ? 'Close the sidebar' : 'Open the sidebar'}</span>
+        {unread > 0 && <span className="side-badge" aria-label={`${unread} new ${unread === 1 ? 'reply' : 'replies'}`}>{unread}</span>}
       </button>
       <div className="side-panel" id="side-panel" hidden={!open}>
         {/* Set like Deena Dhayalan's holding page: one sans line with a serif word, a grey line under it. */}
@@ -125,13 +148,14 @@ export function Sidebar({ shift }) {
           <p className="side-aside">Meanwhile, read my <a href={LINKS.cv} download="Zaka-Noor-CV.pdf">résumé</a> :)</p>
           <p className="side-aside side-aside-next">
             Or just <button type="button" className="side-say-hi" onClick={openChat} onPointerEnter={preloadSideChat} onFocus={preloadSideChat}>say hi</button>.
+            {unread > 0 && <span className="side-badge is-inline" aria-hidden="true">{unread}</span>}
           </p>
         </div>
         {chatMounted && (
           <div className="side-chat-wrap" hidden={view !== 'chat'}>
             <GrassBoundary>
               <Suspense fallback={<p className="side-chat-loading">Opening the chat…</p>}>
-                <SideChat active={open && view === 'chat'} onBack={() => setView('note')} />
+                <SideChat active={open && view === 'chat'} onBack={() => setView('note')} onHostMessage={countReply} />
               </Suspense>
             </GrassBoundary>
           </div>
