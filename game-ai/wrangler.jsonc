@@ -1,0 +1,19 @@
+{
+  // zc-year-game-ai: Zaka's AI runs the ghosts in the homepage game (level 3).
+  "name": "zc-year-game-ai",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-12-24",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Same origin as the site: no CORS, and the site's CSP stays as it is.
+  "routes": [{ "pattern": "zakacoding.dev/play-api/*", "zone_name": "zakacoding.dev" }],
+  "ai": { "binding": "AI" },
+  // Its own gateway and spend cap: a busy game never uses up the chat's budget.
+  "vars": { "AI_GATEWAY_ID": "zakacoding-game", "SITE_HOSTS": "zakacoding.dev" },
+  "durable_objects": { "bindings": [{ "name": "REFEREE", "class_name": "Referee" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Referee"] }],
+  "observability": { "enabled": true, "traces": { "enabled": true } }
+  // Secret (`wrangler secret put TURNSTILE_SECRET`, never committed): the secret
+  // of the same Turnstile widget the chat uses. The action differs (game-ai), so
+  // a token for one is worthless to the other.
+}

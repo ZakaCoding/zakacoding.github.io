@@ -651,6 +651,9 @@ button.msg-status { cursor: pointer; color: #c0392b; }
 .ghost svg { transition: opacity 0.25s ease; }
 .ghost-body { fill: currentColor; stroke: var(--card); stroke-width: 1; paint-order: stroke; }
 .ghost-eyes { fill: #fff; }
+.ghost-eyes rect { opacity: 0; }
+.gh[data-ai] .ghost-eyes rect { opacity: 1; }
+.gh[data-ai] .ghost-eyes ellipse { opacity: 0; }
 .ghost[data-look='0'] .ghost-eyes { transform: translateY(-1.6px); }
 .ghost[data-look='1'] .ghost-eyes { transform: translateX(1.4px); }
 .ghost[data-look='2'] .ghost-eyes { transform: translateY(1.4px); }
@@ -755,11 +758,14 @@ button.msg-status { cursor: pointer; color: #c0392b; }
   .gh.is-playing { --gh-min: 1110px; }
   .gh.is-playing .gh-foot { display: grid; grid-template: 'score controls' 32px 'say lives' 36px / 1fr auto; gap: 8px 16px; }
   .gh-controls { grid-area: controls; }
+  .gh-eaten { display: none; }
   .gh-lives { grid-area: lives; justify-self: end; }
   .gh-say { grid-area: 2 / 1 / 3 / 3; padding-right: 64px; text-align: left; line-height: 1.4; }
   .stack-row { grid-template-columns: 1fr; }
   .stack dt { padding: 4px 0 8px; }
 }
+
+@container sheet (max-width: 380px) { .gh-of { display: none; } }
 
 @container sheet (max-width: 420px) {
   .shift-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

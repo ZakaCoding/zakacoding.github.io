@@ -36,6 +36,8 @@ export default defineConfig(({ mode }) => {
   },
   server: {
     proxy: {
+      // The game's AI (game-ai/): `wrangler dev --port 8787` in that folder.
+      '/play-api': { target: 'http://127.0.0.1:8787' },
       '/chat-api': {
         target: env.CHAT_PROXY_TARGET || env.VITE_CHAT_API_URL || 'https://chat.zakacoding.dev',
         changeOrigin: true,

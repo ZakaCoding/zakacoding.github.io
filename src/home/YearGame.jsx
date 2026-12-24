@@ -1,5 +1,6 @@
 /* eslint-disable react/prop-types, react-refresh/only-export-components */
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { createRival } from './yearAi';
 import { DOWN, LEFT, RIGHT, UP, createGame } from './yearMaze';
 
 // Plays yearMaze.js on the squares of the GitHub graph. The loop writes to the
@@ -17,6 +18,9 @@ const SWIPE = 16;
 const CAUGHT_MS = 900;
 const LAST_KEYS_MS = 900; // arrows still in flight when the game ends must not scroll the page
 const ENDED = ['over', 'won'];
+const LEVEL_NOTE_MS = 3200;
+const AI_LEVEL = 3;
+const AI_EVERY = 3; // seconds of play between an answer and the next question
 
 const number = (value) => value.toLocaleString('en-US');
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
@@ -28,20 +32,23 @@ const saveBest = (score) => {
   try { window.localStorage.setItem(BEST_KEY, String(score)); } catch { /* storage blocked */ }
 };
 
-function describe(game, touch, best) {
+function describe(game, touch, best, ai) {
   const by = CAUGHT_BY[game.by];
+  const got = `${by} got you${ai.led ? ', on orders from Zaka’s AI' : ''}`;
   const move = touch ? 'Swipe' : 'Press an arrow key';
   switch (game.phase) {
     case 'ready':
-      if (game.by) return `${by} got you. ${game.lives === 1 ? 'One life' : 'Two lives'} left.`;
+      if (game.by) return `${got}. ${game.lives === 1 ? 'One life' : 'Two lives'} left.`;
       return touch
         ? 'Swipe to move. The big squares scare the ghosts.'
         : 'Arrow keys to move. The big squares, his busiest days, scare the ghosts.';
     case 'paused': return `Paused. ${move} to go on.`;
-    case 'caught': return `${by} got you.`;
-    case 'over': return `${by} got you, for good.${best > game.score ? ` Your best is ${number(best)}.` : ''}`;
-    case 'won': return `His whole year, eaten in ${clock(game.seconds)}. He’ll have to start over.`;
-    default: return '';
+    case 'caught': return `${got}.`;
+    case 'over': return `${ai.led ? got : `${by} got you, for good`}.${best > game.score ? ` Your best is ${number(best)}.` : ''}`;
+    case 'won': return ai.led
+      ? `You beat Zaka’s AI, and ate his whole year in ${clock(game.seconds)}.`
+      : `His whole year, eaten in ${clock(game.seconds)}. He’ll have to start over.`;
+    default: return ai.note;
   }
 }
 
@@ -57,7 +64,7 @@ export function useYearGame(data, scroller) {
 
   // The board and its ghosts have to be on the page before the effect below runs.
   const play = useCallback(() => {
-    setView((current) => current ?? { phase: 'ready', score: 0, total: data.total, lives: 3, say: '' });
+    setView((current) => current ?? { phase: 'ready', score: 0, total: data.total, lives: 3, level: 1, ai: false, say: '' });
     setRound((current) => current + 1);
   }, [data]);
   const quit = useCallback(() => {
@@ -81,13 +88,44 @@ export function useYearGame(data, scroller) {
     let before = 0;
     let timer = 0;
     let endedAt = 0;
+    let noteTimer = 0;
+    let nextAsk = 0;
+    let asking = false;
+    let gone = false;
+    const rival = createRival();
+    const ai = { led: false, note: '' }; // led: Zaka's AI has given at least one order
 
     const show = () => {
       if (ENDED.includes(game.phase)) {
         endedAt = performance.now();
         if (game.score > best) { best = game.score; saveBest(best); }
       }
-      setView({ phase: game.phase, score: game.score, total: game.total, lives: game.lives, say: describe(game, touch, best) });
+      setView({ phase: game.phase, score: game.score, total: game.total, lives: game.lives, level: game.level, ai: game.commanded(), say: describe(game, touch, best, ai) });
+    };
+    const note = (text, stay = false) => {
+      window.clearTimeout(noteTimer);
+      ai.note = text;
+      if (!stay) noteTimer = window.setTimeout(() => { ai.note = ''; show(); }, LEVEL_NOTE_MS);
+    };
+    const onLevel = (level) => {
+      if (level === AI_LEVEL) note('Level 3. Zaka’s AI is taking over the ghosts.', true);
+      else { note(`Level ${level}. The ghosts stop taking breaks.`); rival.warmUp(); }
+    };
+    // Ask, wait for the answer, play a few seconds, ask again. Paused games ask nothing.
+    const consult = async () => {
+      asking = true;
+      const plan = await rival.ask(game.board());
+      asking = false;
+      if (gone) return;
+      nextAsk = game.seconds + AI_EVERY;
+      if (plan) {
+        game.command(plan.orders);
+        ai.led = true;
+        if (plan.say) note(`Zaka’s AI: ${plan.say}`, true);
+      } else if (rival.lost()) {
+        note(ai.led ? 'Zaka’s AI left. The ghosts are on their own.' : 'Zaka’s AI is busy. The ghosts are on their own.');
+      }
+      show();
     };
 
     // The year turns into a maze from the middle outwards.
@@ -137,7 +175,11 @@ export function useYearGame(data, scroller) {
       before = now;
       const phase = game.phase;
       const events = game.tick(seconds);
-      events.forEach((event) => { if (event.type === 'eat') squares[event.cell].dataset.g = 'eaten'; });
+      events.forEach((event) => {
+        if (event.type === 'eat') squares[event.cell].dataset.g = 'eaten';
+        if (event.type === 'level') onLevel(event.level);
+      });
+      if (game.level === AI_LEVEL && game.phase === 'running' && !asking && !rival.lost() && game.seconds >= nextAsk) consult();
       paint();
       if (events.length || game.phase !== phase) show();
       if (game.phase === 'running') frame = window.requestAnimationFrame(loop);
@@ -176,8 +218,10 @@ export function useYearGame(data, scroller) {
     resize.observe(stage.current);
 
     return () => {
+      gone = true;
       window.cancelAnimationFrame(frame);
       window.clearTimeout(timer);
+      window.clearTimeout(noteTimer);
       document.removeEventListener('visibilitychange', onHidden);
       sight.disconnect();
       resize.disconnect();
@@ -262,7 +306,12 @@ export function GameActors({ game }) {
         <div key={id} className={`actor ghost ghost-${id}`} ref={keep(id)}>
           <svg viewBox="0 0 16 16">
             <path className="ghost-body" d="M1.5 15V7.5a6.5 6.5 0 0 1 13 0V15l-2.6-1.8L9.3 15 8 13.6 6.7 15l-2.6-1.8Z" />
-            <g className="ghost-eyes"><ellipse cx="5.6" cy="7.4" rx="1.4" ry="1.9" /><ellipse cx="10.4" cy="7.4" rx="1.4" ry="1.9" /></g>
+            <g className="ghost-eyes">
+              <ellipse cx="5.6" cy="7.4" rx="1.4" ry="1.9" />
+              <ellipse cx="10.4" cy="7.4" rx="1.4" ry="1.9" />
+              {/* On orders from Zaka's AI the eyes become a visor. */}
+              <rect x="3.2" y="5.5" width="9.6" height="3.4" rx="1.7" />
+            </g>
           </svg>
         </div>
       ))}
@@ -279,7 +328,7 @@ export function GameFoot({ game }) {
   const ended = ENDED.includes(view.phase);
   return (
     <div className="gh-foot">
-      <p className="gh-score"><b>{number(view.score)}</b> of {number(view.total)} eaten</p>
+      <p className="gh-score">Level {view.level} · <b>{number(view.score)}</b> <span className="gh-of">of {number(view.total)} <span className="gh-eaten">eaten</span></span></p>
       <p className="gh-say" role="status">{view.say}</p>
       <span className="gh-lives" role="img" aria-label={`Lives left: ${view.lives}`}>
         {Array.from({ length: 3 }, (_, index) => <span key={index} className={index < view.lives ? '' : 'is-lost'}><Chomper /></span>)}
