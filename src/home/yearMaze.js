@@ -21,6 +21,10 @@ const TURN_MEMORY = 0.6; // how long an early turn is remembered
 const CHASE_FOR = 12;
 const REST_FOR = 4;
 const TOUCH = 0.62;
+const LEVELS = 3; // a third of the days each; at the last one Zaka's AI may take over
+const TAKEOVER = 1.6; // everyone holds still while the last level begins
+const ORDERS_LAST = 9; // without news from the AI the ghosts go back to their own rules
+const REGIONS = 9; // how finely the AI hears where the food is
 
 const GHOSTS = [
   { id: 'bug', wait: 0 },
@@ -125,10 +129,13 @@ export function createGame(weeks, random = Math.random) {
   const place = (cell) => ({ x: Math.floor(cell / ROWS), y: cell % ROWS, dir: null, part: 0 });
   const player = { ...place(homes.player), facing: RIGHT, want: null, wantFor: 0 };
   const ghosts = GHOSTS.map(({ id, wait }) => ({ id, ...place(homes[id]), wait, scared: false, away: false }));
-  const game = { phase: 'ready', score: 0, total, lives: 3, seconds: 0, scaredFor: 0, by: null, left: meals, maze, player, ghosts };
+  const game = { phase: 'ready', score: 0, total, lives: 3, level: 1, seconds: 0, scaredFor: 0, by: null, left: meals, maze, player, ghosts };
 
   let clock = 0;
   let events = [];
+  let hold = 0;
+  let orders = null; // { bug: { move, at? }, ... } from the AI
+  let ordersFor = 0;
 
   const cellOf = (actor) => actor.x * ROWS + actor.y;
   const canGo = (actor, dir) => {
@@ -176,6 +183,12 @@ export function createGame(weeks, random = Math.random) {
       events.push({ type: 'power' });
     }
     if (game.left === 0) game.phase = 'won';
+    const level = Math.min(LEVELS, 1 + Math.floor((LEVELS * (meals - game.left)) / meals));
+    if (level > game.level && game.phase === 'running') {
+      game.level = level;
+      if (level === LEVELS) hold = TAKEOVER;
+      events.push({ type: 'level', level });
+    }
   };
 
   const choose = () => {
@@ -189,8 +202,16 @@ export function createGame(weeks, random = Math.random) {
   };
 
   const target = (ghost) => {
-    if (clock % (CHASE_FOR + REST_FOR) > CHASE_FOR) return corners[ghost.id];
     const [x, y] = position(player);
+    const order = orders?.[ghost.id];
+    if (order) {
+      if (order.move === 'ahead') return [x + DX[player.facing] * 5, y + DY[player.facing] * 5];
+      // A guard holds its square, and goes for anyone who comes close.
+      if (order.move === 'guard' && Math.hypot(ghost.x - x, ghost.y - y) > 5) return order.at;
+      return [x, y];
+    }
+    // Ghosts take breaks, but only on the first level.
+    if (game.level === 1 && clock % (CHASE_FOR + REST_FOR) > CHASE_FOR) return corners[ghost.id];
     // The deadline waits a little further ahead than you would like.
     if (ghost.id === 'deadline') return [x + DX[player.facing] * 4, y + DY[player.facing] * 4];
     // Scope creep loses interest up close, then comes back.
@@ -250,11 +271,33 @@ export function createGame(weeks, random = Math.random) {
 
   game.position = position;
 
+  // Orders from Zaka's AI (home/yearAi.js).
+  game.command = (next) => {
+    orders = next;
+    ordersFor = ORDERS_LAST;
+  };
+  game.commanded = () => orders !== null;
+
+  // What the AI gets to see: positions and counts, nothing else.
+  game.board = () => {
+    const at = (actor) => [actor.x, actor.y];
+    const regions = Array(REGIONS).fill(0);
+    food.forEach((count, cell) => { if (count) regions[Math.floor((Math.floor(cell / ROWS) * REGIONS) / cols)] += 1; });
+    return {
+      weeks: cols, player: at(player), heading: player.facing, lives: game.lives, scared: game.scaredFor > 0,
+      ghosts: Object.fromEntries(ghosts.map((ghost) => [ghost.id, at(ghost)])),
+      food: regions,
+      power: [...maze.power].filter((cell) => food[cell]).map((cell) => [Math.floor(cell / ROWS), cell % ROWS]),
+    };
+  };
+
   game.tick = (seconds) => {
     events = [];
     if (game.phase !== 'running') return events;
+    if (hold > 0) { hold -= seconds; return events; }
     game.seconds += seconds;
     clock += seconds;
+    if (orders && (ordersFor -= seconds) <= 0) orders = null;
 
     if (game.scaredFor > 0) {
       game.scaredFor = Math.max(0, game.scaredFor - seconds);
