@@ -41,9 +41,37 @@ Answer with exactly four lines and nothing else:
 bug: <order>
 deadline: <order>
 creep: <order>
-say: <one short, playful taunt to the visitor, at most 8 words, about this moment; no emoji, no insults, no quotes>`;
+say: <the taunt you are asked for, at most 8 words>
 
-export function toPrompt(board, saidBefore = []) {
+The taunt is spoken to the visitor by a calm, witty rival: light, concrete, plain everyday words, never solemn or poetic. Say only what the given fact says and add no numbers of your own. The sample shows the tone; do not copy it. Never open with "You", "Your" or "Those". No emoji, no insults, no quotes, no coordinates.`;
+
+const NAMES = { bug: 'the bug', deadline: 'the deadline', creep: 'scope creep' };
+const SHAPES = ['a dry remark', 'a question', 'a warning', 'a mock compliment', 'a piece of bad advice'];
+
+// True things about this board that a taunt can be about, most pressing first,
+// each with a sample of the tone.
+export function moments(board) {
+  const [column, row] = board.player;
+  const list = [];
+  const add = (fact, sample) => list.push({ fact, sample });
+  const left = board.food.reduce((sum, count) => sum + count, 0);
+  const steps = (id) => Math.abs(board.ghosts[id][0] - column) + Math.abs(board.ghosts[id][1] - row);
+  const nearest = GHOSTS.reduce((best, id) => (steps(id) < steps(best) ? id : best));
+  if (board.scared) add('for a few seconds the visitor can eat your ghosts, then they hunt again', 'Enjoy it. They come back.');
+  if (board.lives === 1) add('the visitor has one life left', 'Last life. Spend it somewhere nice.');
+  if (!board.scared && steps(nearest) <= 5) add(`${NAMES[nearest]}, one of your ghosts, is right next to the visitor`, `Say hello to ${NAMES[nearest]}.`);
+  if (left <= 15) add(`the visitor still has to eat ${left} days to win`, 'So close. That is when people slip.');
+  if (GHOSTS.some((id) => board.ghosts[id][0] < column) && GHOSTS.some((id) => board.ghosts[id][0] > column)) add('your ghosts are coming from the left and from the right', 'Left or right? Both are taken.');
+  if (!board.power.length) add('the visitor has used up every big square, so nothing can scare your ghosts any more', 'No more big squares. Pity.');
+  const richest = (board.food.indexOf(Math.max(...board.food)) + 0.5) * (board.weeks / REGIONS);
+  if (Math.abs(richest - column) > board.weeks / 3) add('most of the days the visitor still needs are on the far side of the board', 'Dinner is on the other side. Good luck.');
+  const months = Math.round(((board.weeks - 1 - column) * 12) / 52);
+  const when = months ? `about ${months} month${months === 1 ? '' : 's'} ago` : 'this month';
+  add(`the days around the visitor are work Zaka did ${when}`, 'Zaka worked late for that one, you know.');
+  return list;
+}
+
+export function toPrompt(board, saidBefore = [], turn = 0) {
   const [column, row] = board.player;
   const distance = ([x, y]) => Math.abs(x - column) + Math.abs(y - row);
   const side = ([x]) => (x < column ? 'left' : x > column ? 'right' : 'same column');
@@ -59,7 +87,10 @@ export function toPrompt(board, saidBefore = []) {
     board.power.length ? `Power squares that scare you: ${board.power.map(([x, y]) => `column ${x} row ${y}`).join('; ')}.` : 'No power squares left.',
   ];
   if (board.scared) lines.push('Your ghosts are scared right now.');
-  if (saidBefore.length) lines.push(`Taunts you already used, do not repeat them: ${saidBefore.join(' | ')}`);
+  const about = moments(board);
+  const { fact, sample } = about[turn % about.length];
+  lines.push(`The taunt this time: ${SHAPES[turn % SHAPES.length]}. Fact: ${fact}. Sample: ${sample}`);
+  if (saidBefore.length) lines.push(`Taunts you already used; start differently and use other words: ${saidBefore.join(' | ')}`);
   return [{ role: 'system', content: SYSTEM }, { role: 'user', content: lines.join('\n') }];
 }
 
