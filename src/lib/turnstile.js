@@ -42,6 +42,9 @@ export const getTurnstileToken = (options) => {
   return promise;
 };
 
+// A token of its own for another action (the game's AI), next to the chat's.
+export const freshTurnstileToken = (options) => renderToken(options);
+
 const renderToken = async ({ action = 'chat-ai', timeout = 10000 } = {}) => {
   const turnstile = await preloadTurnstile();
   if (!turnstile) return null;

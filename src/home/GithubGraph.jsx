@@ -51,7 +51,7 @@ export function GithubGraph() {
   const total = data ? data.total.toLocaleString('en-US') : '';
 
   return (
-    <div className={view ? 'gh is-playing' : 'gh'} data-phase={view?.phase} ref={game.card} {...game.handlers}>
+    <div className={view ? 'gh is-playing' : 'gh'} data-phase={view?.phase} data-ai={view?.ai || undefined} ref={game.card} {...game.handlers}>
       <div className="gh-inner">
         <div className="gh-scroll" ref={scroller}>
           <div className="gh-months" aria-hidden="true">
