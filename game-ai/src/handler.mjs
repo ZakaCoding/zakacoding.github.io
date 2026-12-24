@@ -98,8 +98,10 @@ export async function handle(request, env, referee, { now = Date.now(), fetcher 
     const ip = request.headers.get('cf-connecting-ip') || '';
     if (!(await human(body.turnstile, ip, env, fetcher))) return json(403, { error: 'not_verified' });
     const id = crypto.randomUUID();
-    const started = await referee.start(id, await networkKey(ip, now), now);
-    return started ? json(201, { match: id }) : json(429, { error: 'busy' });
+    const { ai, ...draw } = await referee.start(id, await networkKey(ip, now), now);
+    console.log(JSON.stringify({ event: 'draw', ai, ...draw }));
+    // Sitting a game out looks the same whatever the reason was.
+    return ai ? json(201, { match: id, from: draw.from }) : json(200, { match: null });
   }
 
   const board = readBoard(body.board);

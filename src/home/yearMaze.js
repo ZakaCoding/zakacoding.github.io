@@ -21,8 +21,9 @@ const TURN_MEMORY = 0.6; // how long an early turn is remembered
 const CHASE_FOR = 12;
 const REST_FOR = 4;
 const TOUCH = 0.62;
-const LEVELS = 3; // a third of the days each; at the last one Zaka's AI may take over
-const TAKEOVER = 1.6; // everyone holds still while the last level begins
+const LEVEL_FROM = [0, 1 / 3, 2 / 3, 5 / 6]; // share of the days eaten when each level begins
+const EXPERT = LEVEL_FROM.length;
+const TAKEOVER = 1.6; // everyone holds still while Zaka's AI takes over
 const ORDERS_LAST = 9; // without news from the AI the ghosts go back to their own rules
 const REGIONS = 9; // how finely the AI hears where the food is
 
@@ -174,7 +175,7 @@ export function createGame(weeks, random = Math.random) {
     food[cell] = 0;
     events.push({ type: 'eat', cell });
     if (maze.power.has(cell)) {
-      game.scaredFor = SCARED_FOR;
+      game.scaredFor = game.level === EXPERT ? SCARED_FOR / 2 : SCARED_FOR;
       ghosts.forEach((ghost) => {
         if (ghost.away) return;
         ghost.scared = true;
@@ -183,10 +184,9 @@ export function createGame(weeks, random = Math.random) {
       events.push({ type: 'power' });
     }
     if (game.left === 0) game.phase = 'won';
-    const level = Math.min(LEVELS, 1 + Math.floor((LEVELS * (meals - game.left)) / meals));
+    const level = LEVEL_FROM.filter((share) => meals - game.left >= share * meals).length;
     if (level > game.level && game.phase === 'running') {
       game.level = level;
-      if (level === LEVELS) hold = TAKEOVER;
       events.push({ type: 'level', level });
     }
   };
@@ -199,6 +199,13 @@ export function createGame(weeks, random = Math.random) {
       player.dir = null;
     }
     if (player.dir !== null) player.facing = player.dir;
+  };
+
+  // Days left to eat in each stretch of the year.
+  const foodLeft = () => {
+    const regions = Array(REGIONS).fill(0);
+    food.forEach((count, cell) => { if (count) regions[Math.floor((Math.floor(cell / ROWS) * REGIONS) / cols)] += 1; });
+    return regions;
   };
 
   const target = (ghost) => {
@@ -214,6 +221,12 @@ export function createGame(weeks, random = Math.random) {
     if (game.level === 1 && clock % (CHASE_FOR + REST_FOR) > CHASE_FOR) return corners[ghost.id];
     // The deadline waits a little further ahead than you would like.
     if (ghost.id === 'deadline') return [x + DX[player.facing] * 4, y + DY[player.facing] * 4];
+    // From level 3 they work as a team: scope creep holds the food you still need.
+    if (ghost.id === 'creep' && game.level >= 3) {
+      if (Math.hypot(ghost.x - x, ghost.y - y) <= 5) return [x, y];
+      const regions = foodLeft();
+      return [((regions.indexOf(Math.max(...regions)) + 0.5) * cols) / REGIONS, (ROWS - 1) / 2];
+    }
     // Scope creep loses interest up close, then comes back.
     if (ghost.id === 'creep' && Math.hypot(ghost.x - x, ghost.y - y) < 5) return corners.creep;
     return [x, y];
@@ -277,16 +290,15 @@ export function createGame(weeks, random = Math.random) {
     ordersFor = ORDERS_LAST;
   };
   game.commanded = () => orders !== null;
+  game.takeover = () => { hold = TAKEOVER; };
 
   // What the AI gets to see: positions and counts, nothing else.
   game.board = () => {
     const at = (actor) => [actor.x, actor.y];
-    const regions = Array(REGIONS).fill(0);
-    food.forEach((count, cell) => { if (count) regions[Math.floor((Math.floor(cell / ROWS) * REGIONS) / cols)] += 1; });
     return {
       weeks: cols, player: at(player), heading: player.facing, lives: game.lives, scared: game.scaredFor > 0,
       ghosts: Object.fromEntries(ghosts.map((ghost) => [ghost.id, at(ghost)])),
-      food: regions,
+      food: foodLeft(),
       power: [...maze.power].filter((cell) => food[cell]).map((cell) => [Math.floor(cell / ROWS), cell % ROWS]),
     };
   };
