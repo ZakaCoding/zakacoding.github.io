@@ -106,7 +106,7 @@ export async function handle(request, env, referee, { now = Date.now(), fetcher 
   if (!board || typeof body.match !== 'string' || body.match.length > 64) return json(422, { error: 'invalid_board' });
   const turn = await referee.take(body.match, now);
   if (!turn.ok) return json(turn.reason === 'no_match' ? 404 : 429, { error: turn.reason });
-  const plan = await think(env, toPrompt(board, turn.said), board.weeks);
+  const plan = await think(env, toPrompt(board, turn.said, turn.asked), board.weeks);
   if (!plan) return json(502, { error: 'no_orders' });
   if (plan.say) await referee.remember(body.match, plan.say);
   return json(200, plan);

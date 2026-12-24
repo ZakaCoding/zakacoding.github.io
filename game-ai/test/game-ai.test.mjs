@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { handle, networkKey } from '../src/handler.mjs';
-import { cleanSay, readBoard, readOrders, toPrompt } from '../src/orders.mjs';
+import { cleanSay, moments, readBoard, readOrders, toPrompt } from '../src/orders.mjs';
 import { LIMITS, Rulebook } from '../src/rulebook.mjs';
 
 // The part of the Durable Object SQL API the rulebook uses, on node:sqlite.
@@ -103,6 +103,23 @@ test('the prompt names the situation and earlier taunts', () => {
   assert.match(user.content, /Visitor: column 20, row 3, heading right/);
   assert.match(user.content, /deadline: column 2, row 3 \(18 steps away, left\)/);
   assert.match(user.content, /Nice try\./);
+});
+
+test('each taunt gets a true subject and its own shape', async () => {
+  const has = (change, words) => assert.match(moments(board(change)).map(({ fact }) => fact).join('; '), words);
+  has({ lives: 1 }, /one life left/);
+  has({ scared: true }, /can eat your ghosts/);
+  has({ ghosts: { bug: [22, 3], deadline: [2, 3], creep: [40, 5] } }, /the bug, one of your ghosts, is right next to/);
+  has({ food: [0, 0, 0, 0, 0, 0, 0, 2, 5] }, /still has to eat 7 days/);
+  has({ power: [] }, /nothing can scare your ghosts/);
+  has({ player: [52, 1] }, /Zaka did this month/);
+  has({}, /about 7 months ago/);
+  assert.doesNotMatch(moments(board({ scared: true, ghosts: { bug: [20, 3], deadline: [20, 4], creep: [20, 5] } })).map(({ fact }) => fact).join('; '), /right next to|from the left/);
+  const game = setup();
+  const match = await game.match();
+  for (let turn = 0; turn < 3; turn += 1) { await game.post('orders', { match, board: board() }); game.wait(3000); }
+  const asked = game.calls.map(([, { messages }]) => messages[1].content.match(/The taunt this time: .*/)[0]);
+  assert.equal(new Set(asked).size, 3);
 });
 
 test('a network is one IPv4 address or one IPv6 /64, and changes daily', async () => {

@@ -44,13 +44,13 @@ export class Rulebook {
     if (this.asked(day) >= this.limits.ordersPerDay) return { ok: false, reason: 'day_spent' };
     this.sql.exec('UPDATE matches SET asked = asked + 1, last = ? WHERE id = ?', now, id);
     this.sql.exec('INSERT INTO days (day, asked) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET asked = asked + 1', day);
-    return { ok: true, said: JSON.parse(match.said) };
+    return { ok: true, asked: match.asked, said: JSON.parse(match.said) };
   }
 
   // The last few taunts, so the AI does not repeat itself.
   remember(id, say) {
     const match = this.sql.exec('SELECT said FROM matches WHERE id = ?', id).toArray()[0];
     if (!match || !say) return;
-    this.sql.exec('UPDATE matches SET said = ? WHERE id = ?', JSON.stringify([...JSON.parse(match.said), say].slice(-4)), id);
+    this.sql.exec('UPDATE matches SET said = ? WHERE id = ?', JSON.stringify([...JSON.parse(match.said), say].slice(-6)), id);
   }
 }
