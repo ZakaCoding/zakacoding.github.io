@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { handle, networkKey } from '../src/handler.mjs';
 import { cleanSay, moments, readBoard, readOrders, toPrompt } from '../src/orders.mjs';
+import { odds } from '../src/odds.mjs';
 import { LIMITS, Rulebook } from '../src/rulebook.mjs';
 
 // The part of the Durable Object SQL API the rulebook uses, on node:sqlite.
@@ -16,13 +17,13 @@ const board = (change = {}) => ({
   food: [0, 0, 3, 8, 20, 30, 31, 28, 12], power: [[43, 4]], ...change,
 });
 const ANSWER = 'bug: chase\ndeadline: ahead\ncreep: guard 41 2\nsay: That was a busy October.';
-const setup = ({ answer = ANSWER, verified = { success: true, hostname: 'zakacoding.dev', action: 'game-ai' }, limits, ai } = {}) => {
+const setup = ({ answer = ANSWER, verified = { success: true, hostname: 'zakacoding.dev', action: 'game-ai' }, limits, ai, random = () => 0 } = {}) => {
   const calls = [];
   const env = {
     SITE_HOSTS: 'zakacoding.dev', TURNSTILE_SECRET: 's', AI_GATEWAY_ID: 'g',
     AI: { run: ai ?? (async (...args) => { calls.push(args); return { choices: [{ message: { content: answer } }] }; }) },
   };
-  const rules = new Rulebook(sqlite(), { ...LIMITS, ...limits });
+  const rules = new Rulebook(sqlite(), { ...LIMITS, ...limits }, random);
   let now = 1_800_000_000_000;
   const post = (path, body, headers = {}) => handle(new Request(`https://zakacoding.dev/play-api/${path}`, {
     method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers: { origin: 'https://zakacoding.dev', 'cf-connecting-ip': '203.0.113.9', ...headers },
@@ -65,11 +66,43 @@ test('the limits hold: pace, match, day, network, age', async () => {
   const two = await game.match();
   assert.equal((await ask(two))[0], 200);
   game.wait(3000); assert.deepEqual(await ask(two), [429, 'day_spent']);
-  assert.equal((await game.post('match', { turnstile: 't' })).status, 429);
+  assert.equal(await game.match(), null);
   game.wait(86_400_000); assert.deepEqual(await ask(two), [404, 'no_match']);
   assert.ok(await game.match()); assert.ok(await game.match()); assert.ok(await game.match());
-  assert.equal((await game.post('match', { turnstile: 't' })).status, 429);
+  assert.equal(await game.match(), null);
   assert.equal(game.calls.length, 3);
+});
+
+const calm = { hour: 3, week: Array(7).fill(40), left: 1500, rest: 0.5, mine: 0 };
+
+test('a normal hour always gets the AI, from level 3', () => {
+  assert.deepEqual(odds(calm), { chance: 1, from: 3, orders: Infinity });
+  assert.equal(odds({ ...calm, week: Array(7).fill(0), hour: 12 }).chance, 1);
+});
+
+test('an unusual hour gets it at random, less often the busier it is, and only at expert', () => {
+  const chances = [40, 200, 1000].map((hour) => odds({ ...calm, hour }));
+  chances.forEach(({ chance, from, orders }) => { assert.ok(chance > 0 && chance <= 1); assert.equal(from, 4); assert.equal(orders, 12); });
+  assert.ok(chances[0].chance > chances[1].chance && chances[1].chance > chances[2].chance);
+  assert.ok(odds({ ...calm, hour: 200, left: 400 }).chance < chances[1].chance);
+  assert.equal(odds({ ...calm, hour: 200, left: 0 }).chance, 0);
+});
+
+test('one network gets five games, then its odds halve; a day of abuse does not become normal', () => {
+  assert.deepEqual([4, 5, 7].map((mine) => odds({ ...calm, mine }).chance), [1, 0.5, 0.125]);
+  assert.equal(odds({ ...calm, hour: 40, week: [40, 40, 9000, 40, 40, 9000, 40] }).from, 4);
+});
+
+test('a game the AI sits out gets no orders, and still counts', async () => {
+  const game = setup({ random: () => 0.6 });
+  for (let n = 0; n < 5; n += 1) assert.ok(await game.match());
+  const drawn = await game.post('match', { turnstile: 't' });
+  assert.deepEqual([drawn.status, await drawn.json()], [200, { match: null }]);
+  assert.equal(game.rules.sql.exec('SELECT COUNT(*) AS n FROM matches').toArray()[0].n, 6);
+  const lucky = setup({ random: () => 0.4 });
+  for (let n = 0; n < 5; n += 1) await lucky.match();
+  assert.equal((await (await lucky.post('match', { turnstile: 't' })).json()).from, 4);
+  assert.deepEqual(lucky.rules.sql.exec('SELECT asked FROM matches').toArray().map((row) => row.asked).sort((a, b) => a - b), [0, 0, 0, 0, 0, 12]);
 });
 
 test('a retired model falls back; a useless answer does not cost a second call', async () => {

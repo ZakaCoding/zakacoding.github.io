@@ -20,24 +20,27 @@ const post = async (path, body) => {
 export function createRival() {
   let match = null;
   let failures = 0;
+  let from = Infinity; // the level where the AI joins; it sits some games out
 
   // The check for humans takes seconds, so it starts a level early.
   const warmUp = () => {
     match ??= (async () => {
       const turnstile = import.meta.env.DEV ? 'local-test-token' : await freshTurnstileToken({ action: 'game-ai', timeout: CHECK_MS });
-      return turnstile ? (await post('match', { turnstile })).match : null;
+      if (!turnstile) return null;
+      const drawn = await post('match', { turnstile });
+      if (drawn.match) from = drawn.from ?? 3;
+      return drawn.match;
     })().catch(() => null);
     return match;
   };
 
   return {
     warmUp,
+    joins: (level) => level >= from,
     lost: () => failures >= GIVE_UP_AFTER,
     async ask(board) {
-      const id = await warmUp();
-      if (!id) { failures = GIVE_UP_AFTER; return null; }
       try {
-        const plan = await post('orders', { match: id, board });
+        const plan = await post('orders', { match: await match, board });
         failures = 0;
         return plan;
       } catch {

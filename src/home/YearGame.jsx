@@ -19,8 +19,13 @@ const CAUGHT_MS = 900;
 const LAST_KEYS_MS = 900; // arrows still in flight when the game ends must not scroll the page
 const ENDED = ['over', 'won'];
 const LEVEL_NOTE_MS = 3200;
-const AI_LEVEL = 3;
 const AI_EVERY = 3; // seconds of play between an answer and the next question
+
+const LEVEL_NOTES = {
+  2: 'The ghosts stop taking breaks.',
+  3: 'The ghosts hunt as a team.',
+  4: 'The big squares work half as long.',
+};
 
 const number = (value) => value.toLocaleString('en-US');
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
@@ -93,7 +98,7 @@ export function useYearGame(data, scroller) {
     let asking = false;
     let gone = false;
     const rival = createRival();
-    const ai = { led: false, note: '' }; // led: Zaka's AI has given at least one order
+    const ai = { joined: false, led: false, note: '' }; // led: Zaka's AI has given at least one order
 
     const show = () => {
       if (ENDED.includes(game.phase)) {
@@ -108,8 +113,15 @@ export function useYearGame(data, scroller) {
       if (!stay) noteTimer = window.setTimeout(() => { ai.note = ''; show(); }, LEVEL_NOTE_MS);
     };
     const onLevel = (level) => {
-      if (level === AI_LEVEL) note('Level 3. Zaka’s AI is taking over the ghosts.', true);
-      else { note(`Level ${level}. The ghosts stop taking breaks.`); rival.warmUp(); }
+      if (level === 2) rival.warmUp();
+      note(`Level ${level}. ${LEVEL_NOTES[level]}`);
+    };
+    // Not every game: the Worker draws whether the AI joins, and from which level.
+    const onJoin = () => {
+      ai.joined = true;
+      game.takeover();
+      note(`Level ${game.level}. Zaka’s AI is taking over the ghosts.`, true);
+      show();
     };
     // Ask, wait for the answer, play a few seconds, ask again. Paused games ask nothing.
     const consult = async () => {
@@ -179,7 +191,10 @@ export function useYearGame(data, scroller) {
         if (event.type === 'eat') squares[event.cell].dataset.g = 'eaten';
         if (event.type === 'level') onLevel(event.level);
       });
-      if (game.level === AI_LEVEL && game.phase === 'running' && !asking && !rival.lost() && game.seconds >= nextAsk) consult();
+      if (game.phase === 'running' && rival.joins(game.level)) {
+        if (!ai.joined) onJoin();
+        if (!asking && !rival.lost() && game.seconds >= nextAsk) consult();
+      }
       paint();
       if (events.length || game.phase !== phase) show();
       if (game.phase === 'running') frame = window.requestAnimationFrame(loop);
