@@ -1,0 +1,323 @@
+/* Philosophy & Craft (/notes/): Zaka's working notes as stacked panes, after
+   Andy Matuschak's notes. The home page's black and white and its Timeless
+   type, set for reading. Timeless fonts: Timeless Free Font License 1.2; dev
+   reads public/home/fonts (gitignored), the build points at fonts.zakacoding.dev. */
+@font-face { font-family: 'Timeless Sans'; src: url('/home/fonts/TimelessSans-SansRegular.woff2') format('woff2'); font-weight: 300 449; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Timeless Sans'; src: url('/home/fonts/TimelessSans-SansMedium.woff2') format('woff2'); font-weight: 450 549; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Timeless Sans'; src: url('/home/fonts/TimelessSans-SansSemibold.woff2') format('woff2'); font-weight: 550 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Timeless Serif'; src: url('/home/fonts/TimelessSerif-Regular.woff2') format('woff2'); font-weight: 300 900; font-style: normal; font-display: swap; }
+
+/* The palette mirrors src/home/home.css: day by Jakarta time, night otherwise. */
+:root {
+  color-scheme: light;
+  --bg: #fcfcfc;
+  --ink: #111111;
+  --muted: #6e6e6e;
+  --faint: #ababab;
+  --line: #e3e3e3;
+  --card: #ffffff;
+  --chip: #ececec;
+  --panel: #f4f4f4;
+  --font: 'Timeless Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --serif: 'Timeless Serif', Georgia, 'Times New Roman', serif;
+  --ss: 'ss01' 1, 'ss06' 1, 'ss07' 1, 'ss10' 1;
+  --mono: 'Geist Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --bar: 60px;
+  --pane: 600px;
+  --spine: 40px;
+}
+
+/* Japanese and Chinese: Timeless sets the Latin letters, the system's CJK faces the rest. */
+:root:lang(ja) {
+  --font: 'Timeless Sans', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic UI', 'Yu Gothic', Meiryo, sans-serif;
+  --serif: 'Timeless Serif', 'Hiragino Mincho ProN', 'Noto Serif JP', 'Yu Mincho', serif;
+}
+:root:lang(zh) {
+  --font: 'Timeless Sans', 'PingFang SC', 'Noto Sans SC', 'Source Han Sans SC', 'Microsoft YaHei', sans-serif;
+  --serif: 'Timeless Serif', 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', SimSun, serif;
+}
+
+:root[data-shift='night'] {
+  color-scheme: dark;
+  --bg: #0b0b0b;
+  --ink: #f2f2f2;
+  --muted: #8c8c8c;
+  --faint: #4b4b4b;
+  --line: #232323;
+  --card: #141414;
+  --chip: #242424;
+  --panel: #161616;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-feature-settings: var(--ss);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  -webkit-text-size-adjust: 100%;
+}
+
+img { display: block; max-width: 100%; }
+a { color: inherit; }
+h1, h2, h3, h4, p { margin: 0; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+
+.skip {
+  position: absolute; left: -999px; top: 12px; z-index: 100;
+  padding: 10px 16px; border-radius: 10px;
+  background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 500; text-decoration: none;
+}
+.skip:focus { left: 16px; }
+
+.is-shifting *, .is-shifting *::before, .is-shifting *::after, .is-shifting body {
+  transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease, fill 0.4s ease, stroke 0.4s ease !important;
+}
+
+/* ---------- Header ---------- */
+.bar {
+  position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px;
+  height: var(--bar); padding: 0 20px; border-bottom: 1px solid var(--line); background: var(--bg);
+}
+.bar-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; }
+.bar-mark { display: inline-flex; border-radius: 11px; }
+.bar-mark img { width: 51px; height: 24px; }
+:root[data-shift='night'] .bar-mark { background: #1f1f1f; padding: 5px; margin: -5px; }
+.bar-name { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.bar-slash { color: var(--faint); font-size: 15px; }
+.bar-room { font-size: 15px; text-decoration: none; padding: 10px 0; }
+.bar-room:hover { text-decoration: underline 1px; text-decoration-color: var(--faint); text-underline-offset: 4px; }
+.bar-nav { margin-left: auto; }
+.bar-nav a {
+  font-size: 14px; color: var(--muted); text-decoration: none; padding: 12px 4px;
+  transition: color 0.2s ease;
+}
+.bar-nav a:hover, .bar-nav a.is-open { color: var(--ink); }
+/* The language menu: a <details>, so it works before the script loads. */
+.bar-lang { position: relative; }
+.bar-lang summary {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 11px 0 10px; list-style: none;
+  border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: var(--muted); cursor: pointer;
+  font: 500 12px/1 var(--mono); transition: color 0.2s ease;
+}
+.bar-lang summary::-webkit-details-marker { display: none; }
+.bar-lang summary:hover, .bar-lang[open] summary { color: var(--ink); }
+.bar-lang summary svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.bar-lang ul {
+  position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; min-width: 190px; margin: 0; padding: 6px; list-style: none;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 22px 44px -26px rgb(0 0 0 / 0.4);
+  animation: peek-in 0.16s var(--ease) both;
+}
+.bar-lang a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 10px; border-radius: 9px; font-size: 14px; text-decoration: none; }
+.bar-lang a:hover { background: var(--chip); }
+.bar-lang a[aria-current]::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+
+.bar-shift {
+  display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
+  border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--ink); cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.bar-shift:hover { transform: translateY(-1px); }
+.bar-shift svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bar-shift .ic-night, :root[data-shift='night'] .bar-shift .ic-day { display: none; }
+:root[data-shift='night'] .bar-shift .ic-night { display: block; }
+
+/* ---------- Panes ---------- */
+.pane { position: relative; background: var(--bg); }
+.pane-inner { padding: 40px 20px 72px; }
+.pane-spine, .pane-close, .panes-hint { display: none; }
+
+/* Wide screens: a row of panes that scrolls sideways. Each pane sticks at its
+   spine's place, so the next one slides over it and leaves the spine in view. */
+@media (min-width: 900px) {
+  html, body { height: 100%; overflow: hidden; }
+  .panes { display: flex; height: calc(100dvh - var(--bar)); overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: thin; }
+  .pane {
+    position: sticky; left: calc(var(--i) * var(--spine)); flex: 0 0 var(--pane); width: var(--pane); height: 100%;
+    overflow: hidden; border-left: 1px solid var(--line); transition: box-shadow 0.25s ease;
+  }
+  .pane:first-child { border-left-color: transparent; }
+  .pane.is-over { box-shadow: -14px 0 28px -22px rgb(0 0 0 / 0.4); }
+  :root[data-shift='night'] .pane.is-over { box-shadow: -14px 0 28px -18px rgb(0 0 0 / 0.9); }
+  .pane-inner {
+    height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+    padding: 52px 48px 96px calc(var(--spine) + 16px); transition: opacity 0.2s ease;
+  }
+  .pane.is-covered .pane-inner { opacity: 0; }
+
+  .pane-spine {
+    position: absolute; z-index: 1; inset: 0 auto 0 0; display: flex; justify-content: center; width: var(--spine); padding: 52px 0 20px;
+    border: 0; background: none; color: var(--muted); cursor: pointer; opacity: 0; pointer-events: none;
+    font: 13px/1 var(--font); font-feature-settings: var(--ss); transition: opacity 0.2s ease, color 0.2s ease;
+  }
+  .pane-spine span {
+    display: block; max-height: 100%; writing-mode: vertical-rl; text-align: start;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .pane.is-covered .pane-spine { opacity: 1; pointer-events: auto; }
+  .pane-spine:hover { color: var(--ink); }
+
+  .pane-close {
+    position: absolute; z-index: 1; top: 12px; right: 12px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+    border: 0; border-radius: 9px; background: none; color: var(--muted); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  .pane-close:hover { background: var(--chip); color: var(--ink); }
+  .pane-close svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .pane.is-covered .pane-close { display: none; }
+
+  /* The free space to the right of the panes, while there is any. */
+  /* No padding on the box itself: once the panes fill the row it must shrink to nothing.
+     While there is room, the temple stands there (see .art below), the hint under it. */
+  .panes-hint { display: grid; place-items: center; align-content: center; gap: 4px; flex: 1 0 0; min-width: 0; container-type: inline-size; }
+  .panes-hint::before { width: min(480px, 80cqi); opacity: 0.16; }
+  :root[data-shift='night'] .panes-hint::before { opacity: 0.2; }
+  .panes-hint p { max-width: 220px; margin: 0 24px 24px; font-size: 14px; line-height: 1.5; color: var(--faint); text-align: center; }
+  @container (max-width: 260px) { .panes-hint::before, .panes-hint p { display: none; } }
+}
+
+/* Narrow screens: one note at a time, the last one opened. */
+@media (max-width: 899.98px) {
+  .pane:not(:last-of-type) { display: none; }
+  .pane-inner { max-width: 680px; margin: 0 auto; }
+  /* No free space beside the panes here, so the temple stands faintly behind the index's title. */
+  .pane-index .pane-inner { position: relative; }
+  .pane-index .pane-inner > * { position: relative; z-index: 1; }
+  .pane-index .pane-inner::before {
+    position: absolute; z-index: 0; top: 12px; left: 50%; transform: translateX(-50%);
+    width: min(520px, 100% - 16px); opacity: 0.09; pointer-events: none;
+  }
+  :root[data-shift='night'] .pane-index .pane-inner::before { opacity: 0.13; }
+}
+
+/* The temple: public/notes/kuil-pilar.webp is only the ink of the owner's drawing
+   (pillars, a balance, branching timelines), lifted off its paper as an alpha mask,
+   so it is painted in the ink colour and follows day and night. */
+.panes-hint::before, .pane-index .pane-inner::before {
+  content: ''; display: block; aspect-ratio: 888 / 642; background: var(--ink);
+  -webkit-mask: url('/notes/kuil-pilar.webp') center / contain no-repeat;
+  mask: url('/notes/kuil-pilar.webp') center / contain no-repeat;
+}
+@media (min-width: 900px) { .pane-index .pane-inner::before { content: none; } }
+
+/* ---------- A note ---------- */
+.pane-title {
+  font-family: var(--serif); font-size: clamp(26px, 1vw + 18px, 32px); font-weight: 400; line-height: 1.2;
+  letter-spacing: -0.012em; text-wrap: balance; margin-bottom: 28px;
+}
+.pane-title:focus { outline: none; }
+:lang(ja) :is(.pane-title, .nl-t, .bl-t, .pane-spine, .peek strong), :lang(zh) :is(.pane-title, .nl-t, .bl-t, .pane-spine, .peek strong) { letter-spacing: 0; line-height: 1.4; }
+:lang(ja) .pane-title, :lang(ja) .nl-t { word-break: auto-phrase; }
+.pane-index .pane-title { font-size: clamp(30px, 1.4vw + 18px, 38px); }
+
+.pane-body { font-size: 17px; line-height: 1.68; text-wrap: pretty; }
+.pane-body > * + * { margin-top: 1.05em; }
+.pane-body :is(h2, h3, h4) { margin-top: 2.1em; font-size: 17px; font-weight: 600; line-height: 1.4; letter-spacing: -0.005em; }
+.pane-body :is(h2, h3, h4) + * { margin-top: 0.5em; }
+.pane-body :is(ul, ol) { padding-left: 1.25em; }
+.pane-body li + li { margin-top: 0.4em; }
+.pane-body ul li::marker { color: var(--faint); }
+.pane-body ol { padding-left: 1.9em; }
+.pane-body ol li::marker { font: 12px var(--mono); color: var(--muted); }
+.pane-body strong { font-weight: 600; }
+:lang(ja) .pane-body, :lang(zh) .pane-body { line-height: 1.85; }
+/* Japanese and Chinese have no italic: emphasis there stays upright. */
+:lang(ja) .pane-body em, :lang(zh) .pane-body em { font-style: normal; }
+.pane-body code { padding: 0.1em 0.35em; border-radius: 5px; background: var(--chip); font: 0.86em var(--mono); }
+.pane-body pre {
+  margin-inline: -4px; padding: 16px 18px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel); font: 12.5px/1.65 var(--mono); scrollbar-width: thin;
+}
+.pane-body pre code { padding: 0; background: none; font: inherit; }
+.pane-body blockquote { margin-inline: 0; padding-left: 16px; border-left: 2px solid var(--line); font-family: var(--serif); color: var(--muted); }
+.pane-body figure { margin-inline: 0; }
+.pane-body figure img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.pane-body figcaption { margin-top: 10px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+
+.pane-body a {
+  color: var(--ink); text-decoration: underline 1px; text-decoration-color: var(--faint); text-underline-offset: 3px;
+  transition: text-decoration-color 0.2s ease, background-color 0.2s ease;
+}
+.pane-body a:hover { text-decoration-color: currentColor; }
+.pane-body a[target='_blank']::after { content: '\2009↗'; font-size: 0.85em; color: var(--muted); }
+/* A link whose note is open in another pane. */
+.pane-body a.is-open {
+  margin: 0 -3px; padding: 0 3px; border-radius: 4px; background: var(--chip);
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+
+.pane-label { margin: 44px 0 12px; font: 500 11px/1.4 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+
+/* The index: every note, its title and its line of English. */
+.note-list { list-style: none; margin: 0; padding: 0; }
+.note-list li { border-top: 1px solid var(--line); }
+.note-list li:last-child { border-bottom: 1px solid var(--line); }
+.nl-link { display: grid; grid-template-columns: 34px 1fr; padding: 16px 0 17px; text-decoration: none; }
+.nl-n { grid-row: span 2; padding-top: 5px; font: 11px/1.4 var(--mono); color: var(--muted); }
+.nl-t { font-family: var(--serif); font-size: 19px; line-height: 1.3; letter-spacing: -0.01em; text-wrap: pretty; }
+.nl-s { margin-top: 4px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.nl-link:hover .nl-t { text-decoration: underline 1px; text-decoration-color: var(--faint); text-underline-offset: 4px; }
+.nl-link.is-open .nl-n { color: var(--ink); }
+.nl-link.is-open .nl-t { background: var(--chip); border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+/* Backlinks: the notes that link here, each with the passage that does. */
+.backlinks ul { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.bl-link {
+  display: block; padding: 14px 16px 15px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--card); text-decoration: none; transition: border-color 0.2s ease;
+}
+.bl-link:hover { border-color: var(--faint); }
+.bl-link.is-open { border-color: var(--faint); background: var(--panel); }
+.bl-t { display: block; font-family: var(--serif); font-size: 16px; line-height: 1.3; letter-spacing: -0.005em; }
+.bl-c { display: block; margin-top: 6px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+
+.pane-note { margin-top: 32px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.pane-foot { margin-top: 48px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.pane-foot p + p { margin-top: 4px; }
+
+/* ---------- Hover preview ---------- */
+.peek {
+  position: fixed; z-index: 50; width: 320px; padding: 14px 16px 15px; pointer-events: none;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--card);
+  box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.35);
+  animation: peek-in 0.18s var(--ease) both;
+}
+.peek[hidden] { display: none; }
+.peek strong { display: block; font-family: var(--serif); font-size: 16px; font-weight: 400; line-height: 1.3; }
+.peek span { display: block; margin-top: 6px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+@keyframes peek-in { from { opacity: 0; transform: translateY(4px); } }
+
+/* ---------- Smaller screens ---------- */
+@media (max-width: 560px) {
+  .bar { gap: 10px; padding: 0 16px; }
+  .bar-name { display: none; }
+}
+/* On a phone "About" leaves the header; the index links to it in its first lines. */
+@media (max-width: 480px) {
+  .bar-nav { display: none; }
+  .bar-lang { margin-left: auto; }
+}
+@media (max-width: 370px) {
+  .bar-slash, .bar-room { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Printing gives the open notes one after another, without the controls. */
+@media print {
+  :root, :root[data-shift='night'] { --bg: #fff; --ink: #000; --muted: #444; --line: #ccc; --card: #fff; --chip: #eee; --panel: #f4f4f4; }
+  html, body { height: auto; overflow: visible; }
+  .bar, .skip, .pane-spine, .pane-close, .panes-hint, .peek { display: none !important; }
+  .panes { display: block; height: auto; overflow: visible; }
+  .pane, .pane:not(:last-of-type) { display: block; position: static; width: auto; height: auto; overflow: visible; box-shadow: none; border: 0; }
+  .pane-inner { height: auto; overflow: visible; padding: 0 0 32px; opacity: 1 !important; }
+  .pane + .pane { break-before: page; }
+}

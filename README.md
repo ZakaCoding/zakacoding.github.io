@@ -18,9 +18,12 @@ Vite prints the local URL. The portfolio pages work without a backend. The conve
 - `/` — homepage
 - `/work/` — selected work and engineering stories, generated as static pages at build time
 - `/work/craft/` — Craft product story with the product film, interactive workflow, native design examples and engineering decisions
+- `/notes/` — Philosophy & Craft, Zaka's working notes as stacked panes, written in Bahasa Indonesia and translated at `/notes/en/`, `/notes/ja/` and `/notes/zh/`; every note also has its own static page in every language (`/notes/<slug>/`, `/notes/en/<slug>/`, …), linked to the others with hreflang
 - `/#/archive` — project archive
 - `/#/about` — About page and conversation interface
 - `/operator/` — authenticated conversation desk with a dedicated Home Screen manifest (old `/#/operator` links redirect here)
+
+To add a note, add an entry to `src/notes/catalog.js`, write the original at `src/notes/content/id/<slug>.md` and a translation at `content/en/`, `content/ja/` and `content/zh/`, and give it a title and a one-line hook in every `src/notes/locales/<lang>.js` (which also hold the room's own words). The syntax (a small part of Markdown, with `[[slug]]` links between notes) is at the top of `src/notes/render.js`. `node --test tests/notes.test.mjs` checks that every link resolves, that each translation has the original's blocks and links, and that the private parts of the trading plan stay out.
 
 The React pages use hash routing so shared links work on GitHub Pages. The `/work/` pages are generated as standalone HTML by `scripts/build-project-pages.mjs`. Run `npm run build` followed by `npm run preview` to view those pages locally.
 

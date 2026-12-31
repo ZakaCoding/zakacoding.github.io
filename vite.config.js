@@ -12,7 +12,7 @@ function fontsFromR2() {
     apply: 'build',
     enforce: 'pre',
     transform(code, id) {
-      if (/\/(src\/home\/home|logo-motion\/motion)\.css$/.test(id.split('?')[0])) return code.replaceAll(FONT_DEV_PATH, FONT_URL);
+      if (/\/(src\/home\/home|src\/notes\/notes|logo-motion\/motion)\.css$/.test(id.split('?')[0])) return code.replaceAll(FONT_DEV_PATH, FONT_URL);
       return null;
     },
     transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll(FONT_DEV_PATH, FONT_URL) },
@@ -25,14 +25,29 @@ function fontsFromR2() {
   };
 }
 
+// Each note has its own static page in the build (scripts/notes-pages.mjs).
+// In dev, /notes/<slug>/ and /notes/<lang>/<slug>/ get the notes page, which reads the path itself.
+function notesRoutes() {
+  return {
+    name: 'notes-routes',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const [path, query] = req.url.split('?');
+        if (/^\/notes\/[a-z0-9-]+(\/[a-z0-9-]+)?\/?$/.test(path)) req.url = `/notes/index.html${query ? `?${query}` : ''}`;
+        next();
+      });
+    },
+  };
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
   base: '/',
-  plugins: [fontsFromR2(), react()],
+  plugins: [fontsFromR2(), notesRoutes(), react()],
   build: {
-    rollupOptions: { input: { home: 'index.html', portfolio: 'portfolio/index.html', operator: 'operator/index.html', logoMotion: 'logo-motion/index.html' } },
+    rollupOptions: { input: { home: 'index.html', portfolio: 'portfolio/index.html', operator: 'operator/index.html', logoMotion: 'logo-motion/index.html', notes: 'notes/index.html' } },
   },
   server: {
     proxy: {
