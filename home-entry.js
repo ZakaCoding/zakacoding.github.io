@@ -1,4 +1,4 @@
-/* Runs in <head> of the home page, before anything paints. */
+/* Runs in <head> of the home page and the notes (/notes/), before anything paints. */
 (() => {
   const { search } = window.location;
 

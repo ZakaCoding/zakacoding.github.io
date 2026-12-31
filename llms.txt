@@ -19,6 +19,21 @@ Personal site of Zaka Noor (ZakaCoding), a software engineer in Jakarta (GMT+7).
 - [Logistics ecosystem](https://zakacoding.dev/work/logistics/): Connected software for order, warehouse, transport, fleet, and vendor operations.
 - [Open CMAP](https://zakacoding.dev/work/open-cmap/): A visual workspace for organizing concepts and the relationships between them.
 
+## Philosophy & Craft
+
+Working notes on how he thinks and makes things, written in Bahasa Indonesia (https://zakacoding.dev/notes/) and translated into English (https://zakacoding.dev/notes/en/), Japanese (https://zakacoding.dev/notes/ja/) and Chinese (https://zakacoding.dev/notes/zh/). In English:
+
+- [Life and markets aren’t about guessing the one certain future](https://zakacoding.dev/notes/en/hidup-dan-pasar-bukan-soal-menebak/): Start here: from the Avengers’ time heist to a trading discipline, in nine notes.
+- [The past can’t be rewritten, but every decision opens a new branch](https://zakacoding.dev/notes/en/masa-lalu-tidak-bisa-ditulis-ulang/): What the Avengers’ time heist gets right about regret.
+- [Many possible worlds don’t lighten the responsibility for a choice](https://zakacoding.dev/notes/en/banyak-kemungkinan-tidak-mengurangi-tanggung-jawab/): Descartes, Frankl and Rumi on what a choice still weighs.
+- [Give the effort everything, then hand over the outcome](https://zakacoding.dev/notes/en/kerjakan-ikhtiar-serahkan-hasil/): Ikhtiar and tawakal, and the Stoics’ line on what is ours.
+- [A market is a universe of probabilities](https://zakacoding.dev/notes/en/pasar-adalah-semesta-probabilitas/): Graham, Soros, and uncertainty you can measure.
+- [Once a trade is open, only the plan is still yours](https://zakacoding.dev/notes/en/setelah-entry-yang-dikendalikan-hanya-rencana/): The four things still in your hands after you press the button.
+- [A trading system stands on four pillars](https://zakacoding.dev/notes/en/empat-pilar-sistem-trading/): Read the market, cap the risk, write the exit, review honestly.
+- [Judge a trade by whether it kept to the system, not only by its profit](https://zakacoding.dev/notes/en/nilai-trade-dari-kepatuhan/): A journal that records feelings, not just numbers.
+- [A plan written as data can be checked every day](https://zakacoding.dev/notes/en/rencana-yang-ditulis-sebagai-data/): The craft part: a trading plan as JSON that an AI can check.
+- [Discipline is a gate](https://zakacoding.dev/notes/en/disiplin-adalah-gerbang/): A Greek gate in ink, read as a map of a trader’s discipline.
+
 ## Products
 
 - [Design Studio](https://design.zakacoding.dev/start): browser design workspace with AI agents (Craft). Its own guide for AI tools: https://design.zakacoding.dev/llms.txt
