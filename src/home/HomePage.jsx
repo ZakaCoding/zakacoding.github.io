@@ -8,6 +8,8 @@ import { Gallery } from './Gallery';
 import { Sidebar } from './Sidebar';
 import { MobileChat } from './MobileChat';
 import { Brand } from './Brand';
+import { HOME_NOTES, ROOM } from '../notes/catalog.js';
+import NOTES_EN from '../notes/locales/en.js';
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -109,6 +111,7 @@ export function HomePage() {
         <Brand />
         <nav className="top-nav" aria-label="Main">
           <a href="#projects">Projects</a>
+          <a href="#philosophy">Philosophy</a>
           <a href={LINKS.playground}>Playground</a>
           <a href={LINKS.portfolio}>Portfolio</a>
         </nav>
@@ -176,6 +179,26 @@ export function HomePage() {
                 </div>
               ))}
             </dl>
+          </div>
+        </section>
+
+        <section id="philosophy" className="section" aria-labelledby="philosophy-title">
+          <div className="philosophy-art" aria-hidden="true" />
+          <div className="text-col">
+            <h2 id="philosophy-title">{ROOM.title}</h2>
+            <p className="lede">Working notes, shared before they are finished. The first set starts with a time-travel film and ends with a trading plan written as data. Written in Bahasa Indonesia, and translated into English, Japanese and Chinese.</p>
+            <ol className="notes">
+              {HOME_NOTES.map((note, index) => (
+                <li key={note.slug}>
+                  <a href={`${ROOM.path}en/${note.slug}/`}>
+                    <span className="notes-n">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="notes-t">{NOTES_EN.notes[note.slug].title}</span>
+                    <span className="notes-s">{NOTES_EN.notes[note.slug].line}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+            <a className="text-link" href={`${ROOM.path}en/`}>Read all the notes <span aria-hidden="true">→</span></a>
           </div>
         </section>
 
