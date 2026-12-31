@@ -293,6 +293,82 @@ h1, h2, h3, h4, p { margin: 0; }
 .peek span { display: block; margin-top: 6px; font-size: 13px; line-height: 1.5; color: var(--muted); }
 @keyframes peek-in { from { opacity: 0; transform: translateY(4px); } }
 
+/* ---------- Sharing a quote ---------- */
+/* The words a link to a quote points at (#:~:text=…), marked like a highlighter. */
+::target-text { background: #ffe7a3; color: #111111; }
+:root[data-shift='night'] ::target-text { background: #6b5514; color: #f2f2f2; }
+/* The bar over selected words (src/notes/quote.js): ink on paper turned round, like Medium's. */
+.quote-tools {
+  position: fixed; z-index: 40; display: flex; gap: 2px; padding: 4px;
+  border-radius: 12px; background: var(--ink); color: var(--bg); box-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.45);
+  animation: peek-in 0.14s var(--ease) both;
+}
+.quote-tools[hidden] { display: none; }
+.quote-tools::after {
+  content: ''; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; margin-left: -5px;
+  background: inherit; transform: rotate(45deg); border-radius: 2px;
+}
+.quote-tools.is-below::after { top: -5px; bottom: auto; }
+.quote-tools button {
+  position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 12px 0 10px;
+  border: 0; border-radius: 9px; background: none; color: inherit; font: 500 13px/1 var(--font); cursor: pointer; white-space: nowrap;
+}
+.quote-tools button:hover, .quote-tools button:focus-visible { background: color-mix(in srgb, var(--bg) 16%, transparent); outline: none; }
+.quote-tools svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+@media (pointer: coarse) { .quote-tools button { min-height: 44px; padding: 0 14px 0 12px; font-size: 14px; } }
+
+/* The dialog with the picture (src/notes/quote-card.js). */
+.quote-dialog {
+  width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; overflow: auto;
+  border: 1px solid var(--line); border-radius: 22px; background: var(--card); color: var(--ink);
+  box-shadow: 0 40px 90px -40px rgb(0 0 0 / 0.55);
+}
+.quote-dialog[open] { animation: peek-in 0.2s var(--ease) both; }
+.quote-dialog::backdrop { background: rgb(0 0 0 / 0.42); backdrop-filter: blur(3px); }
+.qd-body { display: grid; gap: 16px; padding: 18px 20px 20px; }
+.qd-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.qd-head h2 { margin: 0; font: 400 22px/1.2 var(--serif); letter-spacing: -0.01em; }
+.qd-head h2:focus { outline: none; }
+.qd-close {
+  display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 50%;
+  background: none; color: var(--muted); cursor: pointer;
+}
+.qd-close:hover { color: var(--ink); }
+.qd-close svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.qd-preview { display: grid; place-items: center; padding: 14px; border-radius: 16px; background: var(--chip); }
+.qd-preview canvas {
+  display: block; width: auto; height: auto; max-width: 100%; max-height: min(52dvh, 460px);
+  border-radius: 6px; box-shadow: 0 18px 40px -22px rgb(0 0 0 / 0.5);
+}
+.qd-cut { margin: -6px 0 0; color: var(--muted); font-size: 13px; }
+.qd-cut[hidden] { display: none; }
+.qd-options { display: flex; flex-wrap: wrap; gap: 10px 20px; }
+.qd-seg { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; }
+.qd-seg legend { float: left; margin-right: 6px; color: var(--muted); font: 500 11px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.qd-seg label { position: relative; }
+.qd-seg input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.qd-seg span { display: inline-block; padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; }
+.qd-seg input:checked + span { border-color: var(--ink); background: var(--ink); color: var(--card); }
+.qd-seg input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+.qd-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.qd-actions button {
+  min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--card); color: var(--ink); font: 500 14px/1 var(--font); cursor: pointer;
+}
+.qd-actions button[hidden] { display: none; }
+.qd-actions button:hover { border-color: var(--ink); }
+.qd-actions .qd-primary { border-color: var(--ink); background: var(--ink); color: var(--card); }
+.qd-post { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0; color: var(--muted); font-size: 13px; }
+.qd-post a { color: var(--ink); text-underline-offset: 3px; }
+.qd-status { min-height: 1.2em; margin: -6px 0 0; color: var(--muted); font-size: 13px; }
+:lang(ja) .qd-seg legend, :lang(zh) .qd-seg legend { letter-spacing: 0; }
+@media (max-width: 560px) {
+  /* On a phone the dialog rises from the bottom, like a sheet. */
+  .quote-dialog { width: 100vw; max-width: none; margin: auto 0 0; border-width: 1px 0 0; border-radius: 22px 22px 0 0; }
+  .qd-body { padding: 16px 16px max(18px, env(safe-area-inset-bottom)); }
+  .qd-actions button { flex: 1 1 auto; }
+}
+
 /* ---------- Smaller screens ---------- */
 @media (max-width: 560px) {
   .bar { gap: 10px; padding: 0 16px; }
@@ -315,7 +391,7 @@ h1, h2, h3, h4, p { margin: 0; }
 @media print {
   :root, :root[data-shift='night'] { --bg: #fff; --ink: #000; --muted: #444; --line: #ccc; --card: #fff; --chip: #eee; --panel: #f4f4f4; }
   html, body { height: auto; overflow: visible; }
-  .bar, .skip, .pane-spine, .pane-close, .panes-hint, .peek { display: none !important; }
+  .bar, .skip, .pane-spine, .pane-close, .panes-hint, .peek, .quote-tools { display: none !important; }
   .panes { display: block; height: auto; overflow: visible; }
   .pane, .pane:not(:last-of-type) { display: block; position: static; width: auto; height: auto; overflow: visible; box-shadow: none; border: 0; }
   .pane-inner { height: auto; overflow: visible; padding: 0 0 32px; opacity: 1 !important; }
