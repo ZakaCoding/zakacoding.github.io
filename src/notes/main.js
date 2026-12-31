@@ -10,6 +10,7 @@ import './notes.css';
 import { LANGUAGES } from './catalog.js';
 import { LOCALES } from './locales/index.js';
 import { createNotes, documentTitle, pageHtml, paneHtml, parseLocation, SPINE_PX, urlFor } from './render.js';
+import { setupQuotes } from './quote.js';
 
 const BODIES = {
   id: () => import('./bodies/id.js'),
@@ -27,7 +28,9 @@ async function start() {
   let { lang, stack } = parseLocation(window.location);
   const notes = createNotes(LOCALES[lang], (await BODIES[lang]()).default);
   html.lang = LANGUAGES[lang].htmlLang;
-  root.innerHTML = pageHtml(notes, stack);
+  // A note's own page arrives with its pane already in place (scripts/notes-pages.mjs):
+  // keep it, so that a link to a quote (#:~:text=…) still finds its words.
+  if (!root.querySelector('.panes')) root.innerHTML = pageHtml(notes, stack);
   const panes = root.querySelector('.panes');
   const hint = panes.querySelector('.panes-hint');
   const paneEls = () => [...panes.querySelectorAll(':scope > .pane')];
@@ -174,6 +177,10 @@ async function start() {
     const link = event.target.closest('a[data-note]');
     if (link && !link.contains(event.relatedTarget)) hidePeek();
   });
+
+  // ---------- Quotes ----------
+  // Select words in a note to share them as a picture or a link (quote.js).
+  setupQuotes({ root, notes, onShow: hidePeek });
 
   // ---------- Language menu ----------
   // A <details> menu: it closes on a click elsewhere and on Escape.
